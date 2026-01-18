@@ -1,0 +1,572 @@
+<div class="p-8 pt-6">
+  <!-- Tabs -->
+  <div class="mb-6 border-b border-gray-200 dark:border-gray-700">
+    <nav class="flex space-x-4 overflow-x-auto pb-px">
+      @if(authService.hasSubmenuAccess('inward', 'stock')) {
+      <button (click)="activeTab.set('stock')" [class]="activeTab() === 'stock' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'" class="whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
+        Stock In
+      </button>
+      }
+      @if(authService.hasSubmenuAccess('inward', 'categories')) {
+      <button (click)="activeTab.set('categories')" [class]="activeTab() === 'categories' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'" class="whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
+        Manage Categories
+      </button>
+      }
+      @if(authService.hasSubmenuAccess('inward', 'suppliers')) {
+      <button (click)="activeTab.set('suppliers')" [class]="activeTab() === 'suppliers' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'" class="whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
+        Manage Suppliers
+      </button>
+      }
+      @if(authService.hasSubmenuAccess('inward', 'stickers')) {
+       <button (click)="activeTab.set('stickers')" [class]="activeTab() === 'stickers' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'" class="whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
+        Sticker Generation
+      </button>
+      }
+    </nav>
+  </div>
+
+  <!-- Tab Content -->
+  @switch (activeTab()) {
+    @case ('stock') {
+      @let stockItems = inwardService.stockItems();
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-2xl font-semibold text-gray-700 dark:text-gray-200">Stock Items ({{ stockItems.length }})</h2>
+        <div class="flex space-x-2">
+            <button (click)="downloadTemplate()" class="bg-gray-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-gray-700 transition-colors duration-200 flex items-center">
+              <i class="fas fa-download mr-2"></i> Download Template
+            </button>
+            <button (click)="openBulkUploadModal()" class="bg-teal-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-teal-700 transition-colors duration-200 flex items-center">
+                <i class="fas fa-upload mr-2"></i> Upload Excel
+            </button>
+            @if(authService.hasScreenActionPermission('inward', 'create')) {
+              <button (click)="openAddStock()" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-blue-700 transition-colors duration-200 flex items-center">
+                  <i class="fas fa-plus mr-2"></i> Add New Stock
+              </button>
+              <button (click)="openAddExistingStockModal()" class="bg-green-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-green-700 transition-colors duration-200 flex items-center">
+                  <i class="fas fa-history mr-2"></i> Add Existing Stock
+              </button>
+            }
+            @if(authService.hasScreenActionPermission('inward', 'reverse')) {
+                <button (click)="openReverseStockByInvoiceModal()" class="bg-orange-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-orange-700 transition-colors duration-200 flex items-center">
+                    <i class="fas fa-undo mr-2"></i> Reverse Stock
+                </button>
+            }
+            <button (click)="exportStockToCSV()" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-blue-700 transition-colors duration-200 flex items-center">
+                <i class="fas fa-file-csv mr-2"></i> Export CSV
+            </button>
+        </div>
+      </div>
+      <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-x-auto">
+        <table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
+          <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+            <tr>
+              <th class="px-6 py-3">Invoice No</th>
+              <th class="px-6 py-3">Material No</th>
+              <th class="px-6 py-3">Product Name</th>
+              <th class="px-6 py-3">Category</th>
+              <th class="px-6 py-3">Supplier</th>
+              <th class="px-6 py-3">Price</th>
+              <th class="px-6 py-3">Quantity</th>
+              <th class="px-6 py-3">Created By</th>
+              <th class="px-6 py-3">Created Date</th>
+              <th class="px-6 py-3 text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for(item of stockItems; track item.id) {
+            <tr class="bg-white border-b dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600">
+              <td class="px-6 py-4">{{ item.invoiceNo }}</td>
+              <td class="px-6 py-4 font-medium text-gray-900 whitespace-nowrap dark:text-white">{{ item.materialNo }}</td>
+              <td class="px-6 py-4">{{ item.productName }}</td>
+              <td class="px-6 py-4">{{ item.productCategory }}</td>
+              <td class="px-6 py-4">{{ item.supplierName }}</td>
+              <td class="px-6 py-4">₹{{ item.price | number:'1.2-2' }}</td>
+              <td class="px-6 py-4">{{ item.quantity }}</td>
+              <td class="px-6 py-4">{{ item.createdBy }}</td>
+              <td class="px-6 py-4">{{ item.createdDate | date:'short' }}</td>
+              <td class="px-6 py-4 text-center space-x-4">
+                @if(authService.hasScreenActionPermission('inward', 'edit')) {
+                <button (click)="openEditStock(item)" title="Edit" class="font-medium text-blue-600 dark:text-blue-500 hover:underline"><i class="fas fa-edit"></i></button>
+                }
+                @if(authService.hasScreenActionPermission('inward', 'delete')) {
+                <button (click)="deleteStock(item.id)" title="Delete" class="font-medium text-red-600 dark:text-red-500 hover:underline"><i class="fas fa-trash"></i></button>
+                }
+              </td>
+            </tr>
+            } @empty {
+            <tr><td colspan="10" class="text-center p-6 text-gray-500 dark:text-gray-400">No stock items found.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    @case ('categories') {
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-2xl font-semibold">Manage Categories</h2>
+        <div class="flex space-x-2">
+          @if(authService.hasScreenActionPermission('inward', 'create')) {
+            <button (click)="openAddCategory()" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-blue-700">Add Category</button>
+          }
+          <button (click)="exportCategoriesToCSV()" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-blue-700">Export CSV</button>
+        </div>
+      </div>
+      <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700">
+            <tr>
+              <th class="px-6 py-3">Material No</th>
+              <th class="px-6 py-3">Category</th>
+              <th class="px-6 py-3">Product Name</th>
+              <th class="px-6 py-3">Model</th>
+              <th class="px-6 py-3">Size</th>
+              <th class="px-6 py-3">Seater</th>
+              <th class="px-6 py-3 text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for(cat of inwardService.categories(); track cat.id) {
+              <tr class="border-b dark:border-gray-700">
+                <td class="px-6 py-4 font-medium">{{cat.materialNo}}</td>
+                <td class="px-6 py-4">{{cat.productCategory}}</td>
+                <td class="px-6 py-4">{{cat.productName}}</td>
+                <td class="px-6 py-4">{{cat.productModel}}</td>
+                <td class="px-6 py-4">{{cat.size}}</td>
+                <td class="px-6 py-4">{{cat.seater}}</td>
+                <td class="px-6 py-4 text-center">
+                  @if(authService.hasScreenActionPermission('inward', 'edit')) {
+                    <button (click)="openEditCategory(cat)" class="font-medium text-blue-600 hover:underline mr-4"><i class="fas fa-edit"></i></button>
+                  }
+                  @if(authService.hasScreenActionPermission('inward', 'delete')) {
+                    <button (click)="deleteCategory(cat.id)" class="font-medium text-red-600 hover:underline"><i class="fas fa-trash"></i></button>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="7" class="text-center p-6">No categories found.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    @case ('suppliers') {
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-2xl font-semibold">Manage Suppliers</h2>
+        <div class="flex space-x-2">
+          @if(authService.hasScreenActionPermission('inward', 'create')) {
+            <button (click)="openAddSupplier()" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-blue-700">Add Supplier</button>
+          }
+          <button (click)="exportSuppliersToCSV()" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-blue-700">Export CSV</button>
+        </div>
+      </div>
+       <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700">
+            <tr>
+              <th class="px-6 py-3">Supplier Name</th>
+              <th class="px-6 py-3">Address</th>
+              <th class="px-6 py-3">Contact</th>
+              <th class="px-6 py-3">Email</th>
+              <th class="px-6 py-3">GST NO</th>
+              <th class="px-6 py-3">Agent No</th>
+              <th class="px-6 py-3 text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+             @for(sup of inwardService.suppliers(); track sup.id) {
+              <tr class="border-b dark:border-gray-700">
+                <td class="px-6 py-4 font-medium">{{sup.supplierName}}</td>
+                <td class="px-6 py-4">{{sup.supplierAddress}}</td>
+                <td class="px-6 py-4">{{sup.contactNo}}</td>
+                <td class="px-6 py-4">{{sup.mailId}}</td>
+                <td class="px-6 py-4">{{sup.gstNo}}</td>
+                <td class="px-6 py-4">{{sup.agentNo}}</td>
+                <td class="px-6 py-4 text-center">
+                  @if(authService.hasScreenActionPermission('inward', 'edit')) {
+                    <button (click)="openEditSupplier(sup)" class="font-medium text-blue-600 hover:underline mr-4"><i class="fas fa-edit"></i></button>
+                  }
+                  @if(authService.hasScreenActionPermission('inward', 'delete')) {
+                    <button (click)="deleteSupplier(sup.id)" class="font-medium text-red-600 hover:underline"><i class="fas fa-trash"></i></button>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="7" class="text-center p-6">No suppliers found.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+     @case ('stickers') {
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-2xl font-semibold">Sticker Generation</h2>
+             <div class="w-full max-w-sm">
+                <input type="text" [value]="stickerStockFilter()" (input)="stickerStockFilter.set($event.target.value)" placeholder="Filter by name, material no, category..." class="w-full p-2.5 rounded-lg bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600">
+            </div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700">
+                    <tr>
+                        <th class="px-6 py-3">Material No</th>
+                        <th class="px-6 py-3">Product Name</th>
+                        <th class="px-6 py-3">Category</th>
+                        <th class="px-6 py-3">Supplier</th>
+                        <th class="px-6 py-3">Quantity</th>
+                        <th class="px-6 py-3 text-center">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for(item of filteredStickerStockItems(); track item.id) {
+                        <tr class="border-b dark:border-gray-700">
+                            <td class="px-6 py-4 font-medium">{{item.materialNo}}</td>
+                            <td class="px-6 py-4">{{item.productName}}</td>
+                            <td class="px-6 py-4">{{item.productCategory}}</td>
+                            <td class="px-6 py-4">{{item.supplierName}}</td>
+                            <td class="px-6 py-4">{{item.quantity}}</td>
+                            <td class="px-6 py-4 text-center">
+                                <button (click)="openStickerGenerator(item)" class="bg-blue-600 text-white font-bold py-1 px-3 rounded-md shadow-sm hover:bg-blue-700">
+                                    <i class="fas fa-barcode mr-2"></i>Generate
+                                </button>
+                            </td>
+                        </tr>
+                    } @empty {
+                        <tr><td colspan="6" class="text-center p-6">No stock items found.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+  }
+</div>
+
+<!-- MODALS -->
+
+<!-- Bulk Stock Upload Modal -->
+@if (showBulkUploadModal()) {
+<div class="fixed inset-0 bg-black bg-opacity-60 z-40 flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-6xl max-h-[90vh] flex flex-col">
+    <div class="p-6 border-b dark:border-gray-700 flex justify-between items-center">
+      <h3 class="text-xl font-bold">Bulk Stock Upload</h3>
+      <button (click)="closeBulkUploadModal()"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="flex-1 flex flex-col p-6 overflow-hidden">
+      <div class="mb-4 p-4 border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/50 rounded-lg text-sm">
+        <h4 class="font-bold mb-2">Instructions:</h4>
+        <ol class="list-decimal list-inside space-y-1">
+          <li>Download the Excel template. The `Product Lookup Guide` sheet contains all existing products you can add stock for.</li>
+          <li>Fill in the 'Stock Upload' sheet. Do not change the column headers.</li>
+          <li>All items in the sheet must belong to the same invoice and supplier.</li>
+          <li>Upload the completed file. The system will validate your data before importing.</li>
+        </ol>
+      </div>
+
+      <div class="flex items-center gap-4 mb-4">
+        <button (click)="downloadTemplate()" class="bg-gray-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-gray-700">
+          <i class="fas fa-download mr-2"></i> Download Template
+        </button>
+        <input type="file" (change)="handleFileUpload($event)" accept=".xlsx, .xls" class="block w-full text-sm text-gray-900 border border-gray-300 rounded-lg cursor-pointer bg-gray-50 dark:text-gray-400 focus:outline-none dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400">
+      </div>
+      
+      @let previewItems = bulkUploadPreview();
+      @if (previewItems.length > 0) {
+        <div class="border-t dark:border-gray-700 pt-4 flex-1 overflow-y-auto">
+           <div class="flex justify-between items-center mb-2 text-sm">
+              <p>Found {{ previewItems.length }} items in your file.</p>
+              <p>
+                <span class="text-green-600 dark:text-green-400 font-semibold">{{ validPreviewItemsCount() }} valid</span>, 
+                <span class="text-red-600 dark:text-red-400 font-semibold">{{ invalidPreviewItemsCount() }} invalid</span>
+              </p>
+           </div>
+           <div class="max-h-full overflow-auto">
+              <table class="w-full text-xs">
+                <thead class="bg-gray-100 dark:bg-gray-700/50 sticky top-0">
+                  <tr>
+                    <th class="p-2 text-left">Invoice No</th>
+                    <th class="p-2 text-left">Supplier</th>
+                    <th class="p-2 text-left">Product Name</th>
+                    <th class="p-2 text-center">Price</th>
+                    <th class="p-2 text-center">Qty</th>
+                    <th class="p-2 text-left">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (item of previewItems; track $index) {
+                    <tr class="border-b dark:border-gray-700" [class]="item.status === 'invalid' ? 'bg-red-50 dark:bg-red-900/20' : ''">
+                      <td class="p-2">{{ item.data['Invoice No'] }}</td>
+                      <td class="p-2">{{ item.data['Supplier Name'] }}</td>
+                      <td class="p-2 font-medium">{{ item.data['Product Name'] }}</td>
+                      <td class="p-2 text-center">{{ item.data['Price'] }}</td>
+                      <td class="p-2 text-center">{{ item.data['Quantity'] }}</td>
+                      <td class="p-2">
+                        @if (item.status === 'valid') {
+                          <span class="font-semibold text-green-600 dark:text-green-400">Valid</span>
+                        } @else {
+                          <span class="font-semibold text-red-600 dark:text-red-400">{{ item.error }}</span>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+           </div>
+        </div>
+      }
+    </div>
+    <div class="flex justify-end p-6 border-t dark:border-gray-700">
+      <button (click)="closeBulkUploadModal()" class="mr-2 bg-gray-200 text-gray-700 font-bold py-2 px-4 rounded-lg hover:bg-gray-300">Cancel</button>
+      <button (click)="importValidStockItems()" [disabled]="hasNoValidItemsToImport()" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-blue-700 disabled:bg-blue-300 disabled:cursor-not-allowed">
+        Import Valid Items
+      </button>
+    </div>
+  </div>
+</div>
+}
+
+<!-- Add New Stock Invoice Modal (Multi-Item) -->
+@if (showStockInvoiceModal()) {
+<div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex items-center justify-center">
+  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-6xl m-4 max-h-[90vh] flex flex-col">
+    <div class="flex justify-between items-center p-6 border-b dark:border-gray-700">
+      <h3 class="text-2xl font-bold text-gray-900 dark:text-white">Add New Stock Invoice</h3>
+      <button (click)="closeModals()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"><i class="fas fa-times text-2xl"></i></button>
+    </div>
+    <form [formGroup]="stockInvoiceForm" (ngSubmit)="saveStockInvoice()" class="flex-1 overflow-y-auto p-6">
+      <!-- Common Invoice Details -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <input formControlName="invoiceNo" placeholder="Invoice No" class="p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+        <input formControlName="receivedDate" type="date" class="p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+        <select formControlName="supplierName" class="p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+            <option value="" disabled>Select Supplier</option>
+            @for(s of inwardService.suppliers(); track s.id) { <option [value]="s.supplierName">{{ s.supplierName }}</option> }
+        </select>
+      </div>
+      <!-- Items Form Array -->
+      <div formArrayName="items" class="space-y-4">
+        @for (itemGroup of stockInvoiceItems.controls; track itemGroup; let i = $index) {
+          <div [formGroupName]="i" class="grid grid-cols-12 gap-3 items-center p-3 bg-gray-50 dark:bg-gray-900/50 rounded-lg">
+            <div class="col-span-12 md:col-span-3">
+              <select formControlName="categoryId" class="w-full p-2.5 rounded-lg bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+                <option [ngValue]="null" disabled>Select Product</option>
+                @for(c of inwardService.categories(); track c.id) { <option [value]="c.id">{{ c.productName }} ({{c.materialNo}})</option> }
+              </select>
+            </div>
+            <input formControlName="productName" class="col-span-6 md:col-span-2 p-2.5 rounded-lg bg-gray-200 dark:bg-gray-600" placeholder="Product Name" readonly>
+            <input formControlName="price" type="number" min="0" placeholder="Price" class="col-span-6 md:col-span-2 p-2.5 rounded-lg bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+            <input formControlName="quantity" type="number" min="1" placeholder="Quantity" class="col-span-6 md:col-span-2 p-2.5 rounded-lg bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+            <input formControlName="minStockThreshold" type="number" min="0" placeholder="Min. Stock" class="col-span-6 md:col-span-2 p-2.5 rounded-lg bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+            <div class="col-span-12 md:col-span-1 text-right">
+              <button type="button" (click)="removeStockItemFromInvoice(i)" class="text-red-500 hover:text-red-700"><i class="fas fa-trash"></i></button>
+            </div>
+          </div>
+        }
+      </div>
+      <button type="button" (click)="addStockItemToInvoice()" class="mt-4 bg-gray-200 text-gray-700 font-bold py-2 px-4 rounded-lg hover:bg-gray-300 dark:bg-gray-600 dark:text-gray-200 w-full">
+        <i class="fas fa-plus mr-2"></i>Add Another Product
+      </button>
+    </form>
+    <div class="flex justify-end items-center mt-auto p-6 border-t dark:border-gray-700">
+      <button type="button" (click)="closeModals()" class="mr-3">Cancel</button>
+      <button type="button" (click)="saveStockInvoice()" [disabled]="stockInvoiceForm.invalid" class="text-white bg-blue-600 hover:bg-blue-700 font-medium rounded-lg px-5 py-2.5 disabled:bg-blue-400">Save Invoice</button>
+    </div>
+  </div>
+</div>
+}
+
+<!-- Edit Stock Item Modal -->
+@if (showEditStockModal() && selectedStockItem(); as item) {
+<div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex items-center justify-center">
+  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-lg m-4">
+    <div class="p-6 border-b dark:border-gray-700 flex justify-between items-center"><h3 class="text-xl font-bold">Edit Stock Item</h3><button (click)="closeModals()"><i class="fas fa-times"></i></button></div>
+    <form [formGroup]="editStockForm" (ngSubmit)="saveEditedStock()" class="p-6 space-y-4">
+        <input formControlName="productName" class="w-full p-2.5 rounded-lg bg-gray-200 dark:bg-gray-600" readonly>
+        <input formControlName="invoiceNo" placeholder="Invoice No" class="w-full p-2.5 rounded-lg bg-gray-200 dark:bg-gray-600" readonly>
+        <input formControlName="receivedDate" type="date" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+        <select formControlName="supplierName" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+            <option value="" disabled>Select Supplier</option>
+            @for(s of inwardService.suppliers(); track s.id) { <option [value]="s.supplierName">{{ s.supplierName }}</option> }
+        </select>
+        <input formControlName="price" type="number" min="0" placeholder="Price" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+        <input formControlName="quantity" type="number" min="1" placeholder="Quantity" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+        <input formControlName="minStockThreshold" type="number" min="0" placeholder="Min. Stock" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+        <div class="flex justify-end pt-4"><button type="submit" [disabled]="editStockForm.invalid" class="text-white bg-blue-600 hover:bg-blue-700 font-medium rounded-lg px-5 py-2.5 disabled:bg-blue-400">Save Changes</button></div>
+    </form>
+  </div>
+</div>
+}
+
+<!-- Add Existing Stock Invoice Modal (Multi-Item) -->
+@if (showAddExistingStockModal()) {
+<div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex items-center justify-center">
+  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-5xl m-4 max-h-[90vh] flex flex-col">
+    <div class="p-6 border-b dark:border-gray-700 flex justify-between items-center"><h3 class="text-2xl font-bold">Add New Batches for Existing Stock</h3><button (click)="closeModals()"><i class="fas fa-times"></i></button></div>
+    <form [formGroup]="addExistingStockInvoiceForm" (ngSubmit)="saveExistingStockInvoice()" class="flex-1 overflow-y-auto p-6">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <input formControlName="invoiceNo" placeholder="Invoice No" class="p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+        <input formControlName="receivedDate" type="date" class="p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+        <select formControlName="supplierName" class="p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+          <option value="" disabled>Select Supplier</option>
+          @for(s of inwardService.suppliers(); track s.id) { <option [value]="s.supplierName">{{ s.supplierName }}</option> }
+        </select>
+      </div>
+      <div formArrayName="items" class="space-y-4">
+        @for (itemGroup of existingStockInvoiceItems.controls; track itemGroup; let i = $index) {
+          <div [formGroupName]="i" class="grid grid-cols-12 gap-3 items-center p-3 bg-gray-50 dark:bg-gray-900/50 rounded-lg">
+            <div class="col-span-12 md:col-span-3">
+              <input formControlName="materialNo" list="material-nos" placeholder="Material No" class="w-full p-2.5 rounded-lg bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+            </div>
+            <input formControlName="productName" class="col-span-6 md:col-span-3 p-2.5 rounded-lg bg-gray-200 dark:bg-gray-600" placeholder="Product Name" readonly>
+            <input formControlName="price" type="number" min="0" placeholder="Price" class="col-span-6 md:col-span-2 p-2.5 rounded-lg bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+            <input formControlName="quantityToAdd" type="number" min="1" placeholder="Quantity" class="col-span-6 md:col-span-2 p-2.5 rounded-lg bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+            <input formControlName="minStockThreshold" type="number" min="0" placeholder="Min. Stock" class="col-span-6 md:col-span-1 p-2.5 rounded-lg bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+            <div class="col-span-12 md:col-span-1 text-right">
+              <button type="button" (click)="removeExistingStockItemFromInvoice(i)" class="text-red-500 hover:text-red-700"><i class="fas fa-trash"></i></button>
+            </div>
+            @if(itemGroup.get('isDuplicate')?.value) {
+              <div class="col-span-12 p-2 text-xs text-yellow-700 bg-yellow-100 rounded-lg dark:bg-yellow-900/50 dark:text-yellow-300" role="alert">
+                A batch with this Material No, Supplier, and Price already exists.
+              </div>
+            }
+          </div>
+        }
+      </div>
+      <datalist id="material-nos">
+        @for(item of inwardService.stockItems(); track item.id) { <option [value]="item.materialNo">{{item.productName}}</option> }
+      </datalist>
+      <button type="button" (click)="addExistingStockItemToInvoice()" class="mt-4 bg-gray-200 text-gray-700 font-bold py-2 px-4 rounded-lg hover:bg-gray-300 dark:bg-gray-600 dark:text-gray-200 w-full">
+        <i class="fas fa-plus mr-2"></i>Add Another Product
+      </button>
+    </form>
+    <div class="flex justify-end items-center mt-auto p-6 border-t dark:border-gray-700">
+      <button type="button" (click)="closeModals()" class="mr-3">Cancel</button>
+      <button type="button" (click)="saveExistingStockInvoice()" [disabled]="addExistingStockInvoiceForm.invalid" class="text-white bg-green-600 hover:bg-green-700 font-medium rounded-lg px-5 py-2.5 disabled:bg-green-400">Save Invoice</button>
+    </div>
+  </div>
+</div>
+}
+
+<!-- Category Modal -->
+@if (showCategoryModal()) {
+<div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex items-center justify-center">
+  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-lg m-4">
+     <div class="p-6 border-b dark:border-gray-700 flex justify-between items-center"><h3 class="text-xl font-bold">{{ isEditingCategory() ? 'Edit' : 'Add New' }} Category</h3><button (click)="closeModals()"><i class="fas fa-times"></i></button></div>
+     <form [formGroup]="categoryForm" (ngSubmit)="saveCategory()" class="p-6 space-y-4">
+        <input formControlName="productCategory" placeholder="Product Category (e.g., Sofa, Chair)" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+        <input formControlName="productName" placeholder="Product Name" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+        <input formControlName="productModel" placeholder="Product Model" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+        <input formControlName="size" placeholder="Size" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+        <input formControlName="seater" placeholder="Seater" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+        <div class="flex justify-end pt-4"><button type="submit" [disabled]="categoryForm.invalid" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-blue-700">Save Category</button></div>
+     </form>
+  </div>
+</div>
+}
+
+<!-- Supplier Modal -->
+@if (showSupplierModal()) {
+<div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex items-center justify-center">
+  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-lg m-4">
+     <div class="p-6 border-b dark:border-gray-700 flex justify-between items-center"><h3 class="text-xl font-bold">{{ isEditingSupplier() ? 'Edit' : 'Add New' }} Supplier</h3><button (click)="closeModals()"><i class="fas fa-times"></i></button></div>
+     <form [formGroup]="supplierForm" (ngSubmit)="saveSupplier()" class="p-6 space-y-4">
+        <input formControlName="supplierName" placeholder="Supplier Name" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+        <input formControlName="supplierAddress" placeholder="Address" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+        <input formControlName="contactNo" placeholder="Contact No" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+        <input formControlName="mailId" type="email" placeholder="Email ID" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+        <input formControlName="gstNo" placeholder="GST NO (Optional)" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+        <input formControlName="agentNo" placeholder="Agent No (Optional)" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+        <div class="flex justify-end pt-4"><button type="submit" [disabled]="supplierForm.invalid" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-blue-700">Save Supplier</button></div>
+     </form>
+  </div>
+</div>
+}
+
+<!-- Sticker Modal -->
+@if (showStickerModal() && selectedStockItem(); as item) {
+<div class="fixed inset-0 bg-black bg-opacity-60 z-40 flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-6xl max-h-[90vh] flex flex-col">
+    <div class="p-6 border-b dark:border-gray-700 flex justify-between items-center">
+      <h3 class="text-xl font-bold">Generate Stickers for {{item.productName}} ({{item.materialNo}})</h3>
+      <button (click)="closeModals()"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="flex-1 flex overflow-hidden">
+      <!-- Left: Selection -->
+      <div class="w-1/3 p-6 border-r dark:border-gray-700 flex flex-col">
+        <div class="mb-4">
+            <span class="text-sm font-medium">Sticker Type:</span>
+            <div class="flex items-center gap-4 mt-2">
+                <button (click)="stickerType.set('qrcode')" [class]="stickerType() === 'qrcode' ? 'bg-blue-600 text-white' : 'bg-gray-200 dark:bg-gray-700'" class="px-4 py-2 rounded-lg">QR Code</button>
+                <button (click)="stickerType.set('barcode')" [class]="stickerType() === 'barcode' ? 'bg-blue-600 text-white' : 'bg-gray-200 dark:bg-gray-700'" class="px-4 py-2 rounded-lg">Barcode</button>
+            </div>
+        </div>
+        <div class="border-t dark:border-gray-600 pt-4 flex-1 overflow-y-auto">
+             <div class="flex items-center mb-2">
+                <input type="checkbox" [id]="'select-all-' + item.id" [checked]="areAllStickersSelected()" (change)="toggleSelectAllStickers()" class="w-4 h-4 text-blue-600 rounded">
+                <label [for]="'select-all-' + item.id" class="ml-2 font-semibold">Select All ({{item.quantity}})</label>
+            </div>
+            <div class="space-y-1">
+                @for(sticker of stickerData(); track sticker.uniqueId) {
+                    <div class="flex items-center p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700">
+                        <input type="checkbox" [id]="sticker.uniqueId" [checked]="selectedStickers().has(sticker.uniqueId)" (change)="toggleStickerSelection(sticker.uniqueId)" class="w-4 h-4 text-blue-600 rounded">
+                        <label [for]="sticker.uniqueId" class="ml-2 text-sm">{{sticker.uniqueId}}</label>
+                    </div>
+                }
+            </div>
+        </div>
+      </div>
+      <!-- Right: Preview -->
+      <div class="w-2/3 p-6 overflow-y-auto bg-gray-50 dark:bg-gray-900/50">
+          <div id="sticker-print-area">
+              <div class="grid grid-cols-2 gap-2">
+                @for(sticker of stickerData(); track sticker.uniqueId) {
+                  @if (selectedStickers().has(sticker.uniqueId)) {
+                    <div class="sticker-item border-2 border-dashed dark:border-gray-600 p-2 text-center flex flex-col items-center justify-center bg-white dark:bg-gray-800">
+                        <p class="font-bold text-sm">{{sticker.productName}}</p>
+                        <p class="text-xs">{{sticker.uniqueId}}</p>
+                        <div class="w-20 h-20 my-1 bg-gray-200 dark:bg-gray-700 flex items-center justify-center text-xs text-gray-500">
+                            {{ stickerType() === 'qrcode' ? 'QR' : 'BAR' }}<br>Placeholder
+                        </div>
+                        <p class="text-xs font-semibold">₹{{sticker.price | number}}</p>
+                    </div>
+                  }
+                }
+              </div>
+          </div>
+      </div>
+    </div>
+    <div class="flex justify-end p-6 border-t dark:border-gray-700">
+        <button (click)="printStickers()" [disabled]="selectedStickers().size === 0" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-blue-700 disabled:bg-blue-400">
+            <i class="fas fa-print mr-2"></i>Print Selected ({{selectedStickers().size}})
+        </button>
+    </div>
+  </div>
+</div>
+}
+
+<!-- Reversal Modal -->
+@if (showReverseStockByInvoiceModal()) {
+<div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-2xl">
+    <div class="p-6 border-b dark:border-gray-700 flex justify-between items-center"><h3 class="text-xl font-bold">Reverse Stock by Invoice</h3><button (click)="closeModals()"><i class="fas fa-times"></i></button></div>
+    <div class="p-6">
+      <input [value]="reverseInvoiceNo()" (input)="reverseInvoiceNo.set($event.target.value)" placeholder="Enter Invoice No" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 mb-4">
+      
+      @let items = itemsForReversal();
+      @if (items.length > 0) {
+        <div class="max-h-60 overflow-y-auto border dark:border-gray-600 rounded-lg p-2 space-y-2">
+           @for(item of items; track item.id) {
+            <div class="flex items-center">
+                <input type="checkbox" [id]="'rev-' + item.id" [checked]="selectedItemsForReversal().has(item.id)" (change)="toggleReversalSelection(item.id)" class="w-4 h-4 text-blue-600 rounded">
+                <label [for]="'rev-' + item.id" class="ml-3 text-sm">{{item.productName}} ({{item.materialNo}}) - Qty: {{item.quantity}}</label>
+            </div>
+           }
+        </div>
+        <textarea [value]="reversalReason()" (input)="reversalReason.set($event.target.value)" placeholder="Reason for reversal (required)" rows="3" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 mt-4"></textarea>
+      } @else if(reverseInvoiceNo()) {
+        <p class="text-center text-gray-500">No stock items found for this invoice number.</p>
+      }
+    </div>
+     <div class="flex justify-end p-6 border-t dark:border-gray-700">
+        <button (click)="confirmInvoiceReversal()" [disabled]="selectedItemsForReversal().size === 0 || !reversalReason()" class="bg-orange-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-orange-700 disabled:bg-orange-400">Confirm Reversal</button>
+    </div>
+  </div>
+</div>
+}

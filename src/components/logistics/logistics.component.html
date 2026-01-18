@@ -1,0 +1,255 @@
+<div class="p-8 pt-6">
+  <!-- Tabs -->
+  <div class="mb-6 border-b border-gray-200 dark:border-gray-700">
+    <nav class="flex space-x-4 overflow-x-auto pb-px">
+      <button (click)="activeTab.set('pending')" [class]="activeTab() === 'pending' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'" class="whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
+        <i class="fas fa-shipping-fast mr-2"></i>Pending Deliveries ({{ pendingDeliveries().length }})
+      </button>
+      <button (click)="activeTab.set('completed')" [class]="activeTab() === 'completed' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'" class="whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
+        <i class="fas fa-check-circle mr-2"></i>Completed / Cancelled ({{ completedDeliveries().length }})
+      </button>
+    </nav>
+  </div>
+
+  <!-- Tab Content -->
+  @switch (activeTab()) {
+    @case ('pending') {
+      <div class="mb-4">
+        <input 
+          type="text" 
+          [value]="searchTerm()" 
+          (input)="searchTerm.set($event.target.value)"
+          placeholder="Search by Customer Name or Invoice/Estimate No..."
+          class="w-full max-w-lg p-2.5 rounded-lg bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 focus:ring-blue-500 focus:border-blue-500">
+      </div>
+      <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-x-auto">
+        <table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
+          <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+            <tr>
+              <th class="px-6 py-3">Delivery Date</th>
+              <th class="px-6 py-3">Invoice No</th>
+              <th class="px-6 py-3">Customer</th>
+              <th class="px-6 py-3">Address</th>
+              <th class="px-6 py-3">Status</th>
+              <th class="px-4 py-3">E-Way Bill</th>
+              <th class="px-4 py-3">Vehicle Type</th>
+              <th class="px-4 py-3">Freight (₹)</th>
+              <th class="px-6 py-3 text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (delivery of pendingDeliveries(); track delivery.id) {
+              <tr class="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                <td class="px-6 py-4 font-medium">
+                  {{ delivery.deliveryDate | date:'mediumDate' }}
+                  @let dateInfo = getDeliveryDateInfo(delivery.deliveryDate);
+                  @if (dateInfo.label) {
+                    <span class="ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium" [ngClass]="dateInfo.class">
+                      {{ dateInfo.label }}
+                    </span>
+                  }
+                </td>
+                <td class="px-6 py-4 font-mono">{{ delivery.invoiceId ?? delivery.id }}</td>
+                <td class="px-6 py-4 font-semibold text-gray-800 dark:text-white">{{ delivery.customer?.name }}</td>
+                <td class="px-6 py-4 max-w-xs truncate">{{ delivery.customer?.address }}</td>
+                <td class="px-6 py-4">
+                   <select (change)="updateStatus(delivery, $event)" class="w-full pl-3 pr-8 py-2 text-sm border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-md font-medium" [ngClass]="getStatusColor(delivery.deliveryStatus)">
+                    @for (status of allStatuses; track status) {
+                      <option [value]="status" [selected]="status === delivery.deliveryStatus" class="bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-200">{{ status }}</option>
+                    }
+                  </select>
+                </td>
+                <td class="px-2 py-1">
+                  <input type="text" [value]="delivery.eWayBillNo ?? ''" (change)="updateLogisticsDetail(delivery.id, 'eWayBillNo', $event)" placeholder="E-Way Bill No" class="w-full p-2 text-sm rounded-md bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+                </td>
+                <td class="px-2 py-1">
+                  <input type="text" [value]="delivery.vehicleType ?? ''" (change)="updateLogisticsDetail(delivery.id, 'vehicleType', $event)" placeholder="e.g., Truck, Van" class="w-full p-2 text-sm rounded-md bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+                </td>
+                <td class="px-2 py-1">
+                  <input type="number" [value]="delivery.freightAmount ?? ''" (change)="updateLogisticsDetail(delivery.id, 'freightAmount', $event)" placeholder="Amount" class="w-28 p-2 text-sm rounded-md bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+                </td>
+                <td class="px-6 py-4 text-center">
+                  <button (click)="openChallanModal(delivery)" class="text-blue-600 hover:underline" title="Print Challan"><i class="fas fa-print"></i></button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="9" class="text-center p-10">
+                  <i class="fas fa-box-open text-4xl text-gray-400 mb-3"></i>
+                  <h3 class="font-semibold text-lg text-gray-600 dark:text-gray-300">No Pending Deliveries</h3>
+                  <p class="text-gray-500 dark:text-gray-400 text-sm">All caught up!</p>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    @case ('completed') {
+       <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-x-auto">
+        <table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
+          <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+            <tr>
+              <th class="px-6 py-3">Invoice No</th>
+              <th class="px-6 py-3">Customer</th>
+              <th class="px-6 py-3">Delivery Date</th>
+              <th class="px-6 py-3">Final Status</th>
+              <th class="px-6 py-3 text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (delivery of completedDeliveries(); track delivery.id) {
+              <tr class="border-b dark:border-gray-700">
+                <td class="px-6 py-4 font-medium">{{ delivery.invoiceId ?? delivery.id }}</td>
+                <td class="px-6 py-4">{{ delivery.customer?.name }}</td>
+                <td class="px-6 py-4">{{ delivery.deliveryDate | date:'longDate' }}</td>
+                <td class="px-6 py-4">
+                   <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium" [ngClass]="getStatusColor(delivery.deliveryStatus)">
+                    {{ delivery.deliveryStatus }}
+                  </span>
+                </td>
+                <td class="px-6 py-4 text-center space-x-4">
+                  <button (click)="openChallanModal(delivery)" class="text-blue-600 hover:underline">View Details</button>
+                  @if(delivery.deliveryStatus === 'Delivered' && authService.hasScreenActionPermission('logistics', 'reverse')) {
+                    <button (click)="promptReverseDelivery(delivery)" class="text-red-600 hover:underline">Reverse</button>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5" class="text-center p-6">No completed or cancelled deliveries found.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</div>
+
+<!-- Delivery Challan Modal -->
+@if (showChallanModal() && selectedDelivery(); as delivery) {
+<div class="fixed inset-0 bg-black bg-opacity-60 z-40 flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col">
+    <div class="flex justify-between items-center p-6 border-b dark:border-gray-700 flex-shrink-0">
+      <h3 class="text-2xl font-bold">Delivery Challan</h3>
+      <button (click)="closeChallanModal()" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="overflow-y-auto p-6" id="challan-print-area">
+      <header class="flex justify-between items-start border-b pb-4 mb-4">
+        <div>
+          <h1 class="text-3xl font-bold text-blue-600">InvPro</h1>
+          <p class="text-gray-500">123 Business Rd, Commerce City, Maharashtra</p>
+        </div>
+        <div class="text-right">
+          <h2 class="text-3xl font-bold uppercase text-gray-800 dark:text-gray-200">Delivery Challan</h2>
+          @if(delivery.invoiceId) {
+            <p><strong>Invoice No:</strong> {{ delivery.invoiceId }}</p>
+          }
+          <p><strong>Estimate No:</strong> {{ delivery.id }}</p>
+          <p><strong>Date:</strong> {{ delivery.finalizedOn | date:'longDate' }}</p>
+        </div>
+      </header>
+
+      <section class="grid grid-cols-2 gap-8 mb-8 text-sm">
+        <div>
+          <h3 class="font-semibold text-gray-800 dark:text-gray-300">Deliver To:</h3>
+          <p class="font-bold">{{ delivery.customer?.name }}</p>
+          <p>{{ delivery.customer?.address }}</p>
+          <p>Contact: {{ delivery.customer?.contactNo }}</p>
+        </div>
+        <div class="text-right">
+           <h3 class="font-semibold text-gray-800 dark:text-gray-300">Delivery Details:</h3>
+           <p><strong>Expected Date:</strong> {{ delivery.deliveryDate | date:'longDate' }}</p>
+           @if(delivery.eWayBillNo) {
+             <p><strong>E-Way Bill:</strong> {{ delivery.eWayBillNo }}</p>
+           }
+        </div>
+      </section>
+
+      <main>
+        <table class="w-full text-sm">
+          <thead class="bg-gray-100 dark:bg-gray-700">
+            <tr>
+              <th class="p-2 text-left font-semibold">#</th>
+              <th class="p-2 text-left font-semibold">Product Details</th>
+              <th class="p-2 text-center font-semibold">Qty</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for(item of delivery.items; track item.id; let i = $index) {
+              <tr class="border-b dark:border-gray-600">
+                <td class="p-2">{{ i + 1 }}</td>
+                <td class="p-2">
+                  <p class="font-semibold">{{ item.productName }}</p>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">{{ item.materialNo }}</p>
+                </td>
+                <td class="p-2 text-center">{{ item.quantityToSell }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </main>
+
+       <footer class="mt-16 grid grid-cols-2 gap-8 text-sm">
+        <div>
+          <p>Receiver's Signature</p>
+          <div class="border-b h-16 mt-2 dark:border-gray-600"></div>
+        </div>
+        <div>
+          <p>For InvPro,</p>
+          <div class="border-b h-16 mt-2 dark:border-gray-600"></div>
+          <p class="text-center">Authorized Signatory</p>
+        </div>
+      </footer>
+    </div>
+     <div class="flex justify-end items-center p-6 border-t dark:border-gray-700 flex-shrink-0">
+      <button (click)="closeChallanModal()" class="bg-gray-200 text-gray-700 font-bold py-2 px-4 rounded-lg hover:bg-gray-300 mr-2">Close</button>
+      <button (click)="printChallan()" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-blue-700"><i class="fas fa-print mr-2"></i>Print</button>
+    </div>
+  </div>
+</div>
+}
+
+<!-- Delivery Reversal Modal -->
+@if (showReverseModal() && deliveryToReverse(); as delivery) {
+<div class="fixed inset-0 bg-black bg-opacity-60 z-40 flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-lg">
+    <div class="flex justify-between items-center p-6 border-b dark:border-gray-700">
+      <h3 class="text-xl font-bold text-red-600 dark:text-red-400">Confirm Delivery Reversal</h3>
+      <button (click)="closeReverseModal()" class="text-gray-500 hover:text-gray-700"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="p-6">
+      <p class="mb-4">You are about to reverse the delivery for 
+        @if(delivery.invoiceId) {
+          Invoice <span class="font-bold">{{ delivery.invoiceId }}</span>.
+        } @else {
+          Estimate <span class="font-bold">{{ delivery.id }}</span>.
+        }
+        This action cannot be undone.
+      </p>
+      <ul class="list-disc list-inside text-sm space-y-1 mb-4 p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+        <li>All items on this delivery will be returned to inventory stock.</li>
+        <li>The original estimate (<span class="font-mono">{{ delivery.id }}</span>) will be moved back to 'Draft' status.</li>
+      </ul>
+      <div>
+        <label for="reversalReason" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Reason for Reversal (Required)</label>
+        <textarea 
+          id="reversalReason" 
+          rows="3" 
+          [value]="reversalReason()" 
+          (input)="reversalReason.set($event.target.value)"
+          class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600"
+          placeholder="e.g., Customer returned items, wrong items delivered..."></textarea>
+      </div>
+    </div>
+    <div class="flex justify-end p-6 border-t dark:border-gray-700">
+      <button (click)="closeReverseModal()" class="mr-2 bg-gray-200 text-gray-700 font-bold py-2 px-4 rounded-lg hover:bg-gray-300">Cancel</button>
+      <button 
+        (click)="confirmReverse()" 
+        [disabled]="reversalReason().trim().length === 0"
+        class="bg-red-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-red-700 disabled:bg-red-300 disabled:cursor-not-allowed">
+        Confirm & Reverse
+      </button>
+    </div>
+  </div>
+</div>
+}

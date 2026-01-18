@@ -1,0 +1,236 @@
+<div class="p-8 pt-6">
+  <!-- Tabs -->
+  <div class="mb-6 border-b border-gray-200 dark:border-gray-700">
+    <nav class="flex space-x-4 overflow-x-auto pb-px">
+      @if(authService.hasSubmenuAccess('inventory', 'details')) {
+      <button (click)="activeTab.set('details')" [class]="activeTab() === 'details' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'" class="whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
+        <i class="fas fa-info-circle mr-2"></i>Stock Details
+      </button>
+      }
+      @if(authService.hasSubmenuAccess('inventory', 'cycleCount')) {
+      <button (click)="activeTab.set('cycleCount')" [class]="activeTab() === 'cycleCount' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'" class="whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
+        <i class="fas fa-clipboard-check mr-2"></i>Cycle Count
+      </button>
+      }
+      @if(authService.hasSubmenuAccess('inventory', 'reports')) {
+      <button (click)="activeTab.set('reports')" [class]="activeTab() === 'reports' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'" class="whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
+        <i class="fas fa-chart-line mr-2"></i>Reports
+      </button>
+      }
+    </nav>
+  </div>
+
+  <!-- Tab Content -->
+  @switch (activeTab()) {
+    @case ('details') {
+      <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-x-auto">
+        <table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
+          <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+            <tr>
+              <th class="px-6 py-3">Status</th>
+              <th class="px-6 py-3">Received Date</th>
+              <th class="px-6 py-3">Material No</th>
+              <th class="px-6 py-3">Product Name</th>
+              <th class="px-6 py-3">Category</th>
+              <th class="px-6 py-3">Supplier</th>
+              <th class="px-6 py-3">Quantity</th>
+              <th class="px-6 py-3">Min Stock</th>
+              <th class="px-6 py-3">Price</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for(item of inwardService.stockItems(); track item.id) {
+            <tr class="bg-white border-b dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600">
+              <td class="px-6 py-4">
+                @if(item.minStockThreshold !== undefined && item.minStockThreshold > 0 && item.quantity <= item.minStockThreshold) {
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300">
+                    <svg class="w-2 h-2 mr-1.5 fill-current" viewBox="0 0 8 8"><circle cx="4" cy="4" r="3"/></svg>
+                    Low Stock
+                  </span>
+                } @else {
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300">
+                    <svg class="w-2 h-2 mr-1.5 fill-current" viewBox="0 0 8 8"><circle cx="4" cy="4" r="3"/></svg>
+                    In Stock
+                  </span>
+                }
+              </td>
+              <td class="px-6 py-4">{{ item.receivedDate | date:'shortDate' }}</td>
+              <td class="px-6 py-4 font-medium text-gray-900 whitespace-nowrap dark:text-white">{{ item.materialNo }}</td>
+              <td class="px-6 py-4">{{ item.productName }}</td>
+              <td class="px-6 py-4">{{ item.productCategory }}</td>
+              <td class="px-6 py-4">{{ item.supplierName }}</td>
+              <td class="px-6 py-4">{{ item.quantity }}</td>
+              <td class="px-6 py-4">{{ item.minStockThreshold ?? 'N/A' }}</td>
+              <td class="px-6 py-4">₹{{ item.price | number:'1.2-2' }}</td>
+            </tr>
+            } @empty {
+              <tr><td colspan="9" class="text-center p-6 text-gray-500 dark:text-gray-400">No stock details available.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    @case ('cycleCount') {
+      <div class="mb-4 p-4 bg-gray-50 dark:bg-gray-800/50 rounded-xl shadow-sm border dark:border-gray-700">
+        <div class="flex flex-col sm:flex-row justify-between items-center text-sm text-gray-600 dark:text-gray-300">
+            @if(authService.currentUser(); as user) {
+                <div class="flex items-center">
+                    <i class="fas fa-user-circle mr-2 text-blue-500"></i>
+                    <span class="font-medium">Counting as:</span>
+                    <span class="ml-1 font-bold">{{ user.fullName }}</span>
+                </div>
+            }
+            <div class="flex items-center mt-2 sm:mt-0">
+                <i class="fas fa-calendar-alt mr-2 text-blue-500"></i>
+                <span class="font-medium">Date & Time:</span>
+                <span class="ml-1 font-bold">{{ currentDate | date:'medium' }}</span>
+            </div>
+        </div>
+      </div>
+      <div class="mb-4 p-4 bg-white dark:bg-gray-800 rounded-xl shadow-md">
+         <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+             <div class="relative w-full md:w-1/3">
+                <label for="scan-input" class="absolute -top-2 left-2 inline-block bg-white dark:bg-gray-800 px-1 text-xs font-medium text-gray-900 dark:text-gray-300">Scan Material No & Press Enter</label>
+                <input id="scan-input" type="text" [value]="scanInput()" (input)="scanInput.set($event.target.value)" (keyup)="handleScan($event)" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 focus:ring-blue-500 focus:border-blue-500" placeholder="Scan or type here...">
+            </div>
+            <div class="flex items-center space-x-2">
+                <button (click)="exportCycleCount()" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-blue-700 transition-colors duration-200 flex items-center">
+                    <i class="fas fa-file-csv mr-2"></i> Export
+                </button>
+                <button (click)="completeCycleCount()" class="bg-green-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-green-700 transition-colors duration-200 flex items-center">
+                    <i class="fas fa-check-circle mr-2"></i> Complete Count
+                </button>
+            </div>
+         </div>
+      </div>
+      <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-x-auto">
+        <table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
+          <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+            <tr>
+              <th class="px-6 py-3">Material No</th>
+              <th class="px-6 py-3">Product Name</th>
+              <th class="px-6 py-3">Category</th>
+              <th class="px-6 py-3">Physical Qty</th>
+              <th class="px-6 py-3 w-40">Actual Qty</th>
+              <th class="px-6 py-3">Remarks</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for(item of cycleCountItems(); track item.id; let i = $index) {
+            <tr class="bg-white border-b dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600">
+              <td class="px-6 py-4 font-medium text-gray-900 whitespace-nowrap dark:text-white">{{ item.materialNo }}</td>
+              <td class="px-6 py-4">{{ item.productName }}</td>
+              <td class="px-6 py-4">{{ item.productCategory }}</td>
+              <td class="px-6 py-4">{{ item.quantity }}</td>
+              <td class="px-6 py-4">
+                  <input 
+                    [id]="'actual-qty-' + i"
+                    type="number"
+                    [value]="item.actualQuantity"
+                    (input)="updateRemarks(item, $event)"
+                    min="0"
+                    class="w-full p-2 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-center">
+              </td>
+              <td class="px-6 py-4 font-semibold" [class]="{
+                  'text-green-500': item.remarks === 'Matched',
+                  'text-yellow-500': item.remarks === 'Excess',
+                  'text-red-500': item.remarks === 'Shortage'
+              }">{{ item.remarks }}</td>
+            </tr>
+            } @empty {
+              <tr><td colspan="6" class="text-center p-6 text-gray-500 dark:text-gray-400">No stock items to count.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    @case ('reports') {
+      <div>
+         <!-- Report Sub-Tabs -->
+        <div class="mb-6 border-b border-gray-200 dark:border-gray-700">
+            <nav class="flex space-x-4">
+            <button (click)="activeReportTab.set('overall')" [class]="activeReportTab() === 'overall' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500'" class="py-2 px-1 border-b-2 font-medium text-sm">Overall Stock</button>
+            <button (click)="activeReportTab.set('cycleHistory')" [class]="activeReportTab() === 'cycleHistory' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500'" class="py-2 px-1 border-b-2 font-medium text-sm">Cycle Count History</button>
+            </nav>
+        </div>
+        
+        @switch(activeReportTab()) {
+            @case('overall') {
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-semibold">Overall Stock Report</h2>
+                    <button (click)="exportOverallStock()" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-blue-700 flex items-center">
+                        <i class="fas fa-file-csv mr-2"></i> Export
+                    </button>
+                </div>
+                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-x-auto">
+                     <table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
+                        <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                            <tr>
+                                <th class="px-6 py-3">Material No</th>
+                                <th class="px-6 py-3">Product Name</th>
+                                <th class="px-6 py-3">Category</th>
+                                <th class="px-6 py-3">Supplier</th>
+                                <th class="px-6 py-3">Price</th>
+                                <th class="px-6 py-3">Total Quantity</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for(item of inwardService.stockItems(); track item.id) {
+                                <tr class="border-b dark:border-gray-700">
+                                    <td class="px-6 py-4 font-medium whitespace-nowrap dark:text-white">{{ item.materialNo }}</td>
+                                    <td class="px-6 py-4">{{ item.productName }}</td>
+                                    <td class="px-6 py-4">{{ item.productCategory }}</td>
+                                    <td class="px-6 py-4">{{ item.supplierName }}</td>
+                                    <td class="px-6 py-4">₹{{ item.price | number:'1.2-2' }}</td>
+                                    <td class="px-6 py-4">{{ item.quantity }}</td>
+                                </tr>
+                            } @empty {
+                                <tr><td colspan="6" class="text-center p-6">No stock items found.</td></tr>
+                            }
+                        </tbody>
+                     </table>
+                </div>
+            }
+            @case('cycleHistory') {
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-semibold">Cycle Count History</h2>
+                     <button (click)="exportCycleHistory()" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-blue-700 flex items-center">
+                        <i class="fas fa-file-csv mr-2"></i> Export
+                    </button>
+                </div>
+                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-x-auto">
+                     <table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
+                        <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                            <tr>
+                                <th class="px-6 py-3">Date & Time</th>
+                                <th class="px-6 py-3">User</th>
+                                <th class="px-6 py-3">Material No</th>
+                                <th class="px-6 py-3">Product Name</th>
+                                <th class="px-6 py-3">System Qty</th>
+                                <th class="px-6 py-3">Actual Qty</th>
+                                <th class="px-6 py-3">Method</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                           @for(item of inwardService.cycleCountHistory(); track item.id) {
+                                <tr class="border-b dark:border-gray-700">
+                                    <td class="px-6 py-4 whitespace-nowrap">{{ item.date | date:'medium' }}</td>
+                                    <td class="px-6 py-4">{{ item.userFullName }}</td>
+                                    <td class="px-6 py-4 font-medium dark:text-white">{{ item.materialNo }}</td>
+                                    <td class="px-6 py-4">{{ item.productName }}</td>
+                                    <td class="px-6 py-4">{{ item.systemQuantity }}</td>
+                                    <td class="px-6 py-4">{{ item.actualQuantity }}</td>
+                                    <td class="px-6 py-4">{{ item.method }}</td>
+                                </tr>
+                            } @empty {
+                                <tr><td colspan="7" class="text-center p-6">No cycle count history found.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        }
+      </div>
+    }
+  }
+</div>

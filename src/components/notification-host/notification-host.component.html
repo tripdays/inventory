@@ -1,0 +1,34 @@
+<div class="fixed top-5 right-5 z-50 space-y-3 w-full max-w-sm">
+  @for (notification of notifications(); track notification.id) {
+    <div 
+      class="relative w-full rounded-lg shadow-lg p-4 flex items-start border"
+      [ngClass]="{
+        'bg-green-100 border-green-400 text-green-700 dark:bg-green-500/10 dark:text-green-200 dark:border-green-500/20': notification.type === 'success',
+        'bg-red-100 border-red-400 text-red-700 dark:bg-red-500/10 dark:text-red-200 dark:border-red-500/20': notification.type === 'error',
+        'bg-blue-100 border-blue-400 text-blue-700 dark:bg-blue-500/10 dark:text-blue-200 dark:border-blue-500/20': notification.type === 'info'
+      }"
+      role="alert">
+      <div class="flex-shrink-0">
+        @switch (notification.type) {
+          @case ('success') { <i class="fas fa-check-circle"></i> }
+          @case ('error') { <i class="fas fa-exclamation-circle"></i> }
+          @case ('info') { <i class="fas fa-info-circle"></i> }
+        }
+      </div>
+      <div class="ml-3 flex-1">
+        <p class="text-sm font-medium">{{ notification.message }}</p>
+      </div>
+      <div class="ml-4 flex-shrink-0">
+        <button (click)="notificationService.dismiss(notification.id)" class="inline-flex rounded-md p-1.5 focus:outline-none focus:ring-2 focus:ring-offset-2"
+          [ngClass]="{
+            'text-green-500 hover:bg-green-200 dark:hover:bg-green-500/20 focus:ring-green-600 dark:focus:ring-offset-slate-900': notification.type === 'success',
+            'text-red-500 hover:bg-red-200 dark:hover:bg-red-500/20 focus:ring-red-600 dark:focus:ring-offset-slate-900': notification.type === 'error',
+            'text-blue-500 hover:bg-blue-200 dark:hover:bg-blue-500/20 focus:ring-blue-600 dark:focus:ring-offset-slate-900': notification.type === 'info'
+          }">
+          <span class="sr-only">Dismiss</span>
+          <i class="fas fa-times h-5 w-5"></i>
+        </button>
+      </div>
+    </div>
+  }
+</div>

@@ -1,0 +1,379 @@
+<div class="p-8 pt-6">
+  <!-- Tabs -->
+  <div class="mb-6 border-b border-gray-200 dark:border-gray-700">
+    <nav class="flex space-x-4 overflow-x-auto pb-px">
+      <button (click)="activeTab.set('create')" [class]="activeTab() === 'create' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'" class="whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
+        <i class="fas fa-file-invoice mr-2"></i>Estimate to GST Sales
+      </button>
+      <button (click)="activeTab.set('reports')" [class]="activeTab() === 'reports' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'" class="whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
+        <i class="fas fa-history mr-2"></i>GST Invoice Reports
+      </button>
+    </nav>
+  </div>
+
+  <!-- Tab Content -->
+  @switch (activeTab()) {
+    @case ('create') {
+      <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-x-auto">
+        <table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
+          <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+            <tr>
+              <th class="px-6 py-3">Estimate No</th>
+              <th class="px-6 py-3">Customer</th>
+              <th class="px-6 py-3">Delivery Date</th>
+              <th class="px-6 py-3">Grand Total</th>
+              <th class="px-6 py-3">Created By</th>
+              <th class="px-6 py-3">Created On</th>
+              <th class="px-6 py-3 text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (estimate of estimatesToInvoice(); track estimate.id) {
+              <tr class="border-b dark:border-gray-700">
+                <td class="px-6 py-4 font-medium whitespace-nowrap dark:text-white">{{ estimate.id }}</td>
+                <td class="px-6 py-4">{{ estimate.customer?.name ?? 'Walk-in' }}</td>
+                <td class="px-6 py-4">
+                  {{ estimate.deliveryDate | date:'mediumDate' }}
+                  @let dateInfo = getDeliveryDateInfo(estimate.deliveryDate);
+                  @if (dateInfo.label) {
+                  <span class="ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium" [ngClass]="dateInfo.class">
+                      {{ dateInfo.label }}
+                  </span>
+                  }
+                </td>
+                <td class="px-6 py-4 font-semibold">₹{{ estimate.grandTotal | number:'1.2-2' }}</td>
+                <td class="px-6 py-4">{{ estimate.createdBy }}</td>
+                <td class="px-6 py-4">{{ estimate.createdOn | date:'short' }}</td>
+                <td class="px-6 py-4 text-center">
+                  @if (authService.hasScreenActionPermission('gstSales', 'create')) {
+                    <button (click)="openCreateInvoiceModal(estimate)" [disabled]="!estimate.customer || !isDeliveryDateDue(estimate.deliveryDate)" class="bg-green-600 text-white font-bold py-1 px-3 rounded-md shadow-sm hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed" [title]="!estimate.customer ? 'Cannot invoice for walk-in customer' : !isDeliveryDateDue(estimate.deliveryDate) ? 'Invoice can be created on or after the delivery date' : 'Create GST Invoice'">
+                      <i class="fas fa-receipt"></i> Create GST Invoice
+                    </button>
+                  }
+                   @if (authService.hasScreenActionPermission('gstSales', 'reverse')) {
+                    <button (click)="promptCancelPendingBilling(estimate)" class="ml-2 bg-red-600 text-white font-bold py-1 px-3 rounded-md shadow-sm hover:bg-red-700" title="Cancel and return to drafts">
+                      <i class="fas fa-times"></i> Cancel
+                    </button>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="7" class="text-center p-6">No estimates are pending for invoicing.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    @case ('reports') {
+      <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-x-auto">
+         <table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
+            <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+              <tr>
+                <th class="px-6 py-3">Invoice No</th>
+                <th class="px-6 py-3">Estimate No</th>
+                <th class="px-6 py-3">Customer</th>
+                <th class="px-6 py-3">Grand Total</th>
+                <th class="px-6 py-3">Billed By</th>
+                <th class="px-6 py-3">Billed On</th>
+                <th class="px-6 py-3 text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (invoice of invoiceReports(); track invoice.id) {
+                 <tr class="border-b dark:border-gray-700">
+                    <td class="px-6 py-4 font-medium whitespace-nowrap dark:text-white">{{ invoice.id }}</td>
+                    <td class="px-6 py-4">{{ invoice.estimateId }}</td>
+                    <td class="px-6 py-4">{{ invoice.customer?.name ?? 'Walk-in' }}</td>
+                    <td class="px-6 py-4 font-semibold">₹{{ invoice.grandTotal | number:'1.2-2' }}</td>
+                    <td class="px-6 py-4">{{ invoice.billedBy }}</td>
+                    <td class="px-6 py-4">{{ invoice.billedOn | date:'short' }}</td>
+                    <td class="px-6 py-4 text-center text-lg space-x-4">
+                      <button (click)="viewInvoice(invoice)" title="View Invoice" class="text-gray-500 hover:text-blue-600"><i class="fas fa-eye"></i></button>
+                      <button (click)="printInvoice(invoice)" title="Print Invoice" class="text-gray-500 hover:text-blue-600"><i class="fas fa-print"></i></button>
+                      @if (authService.hasScreenActionPermission('gstSales', 'reverse')) {
+                        <button (click)="promptReverseInvoice(invoice)" title="Reverse Invoice" class="text-gray-500 hover:text-red-600"><i class="fas fa-undo"></i></button>
+                      }
+                    </td>
+                 </tr>
+              } @empty {
+                 <tr><td colspan="7" class="text-center p-6">No GST Invoices found.</td></tr>
+              }
+            </tbody>
+         </table>
+      </div>
+    }
+  }
+</div>
+
+<!-- Create Invoice Modal -->
+@if (showCreateInvoiceModal() && selectedEstimate(); as estimate) {
+<div class="fixed inset-0 bg-black bg-opacity-60 z-40 flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-4xl">
+    <div class="flex justify-between items-center p-6 border-b dark:border-gray-700">
+      <h3 class="text-xl font-bold">Create GST Invoice</h3>
+      <button (click)="closeCreateInvoiceModal()" class="text-gray-500 hover:text-gray-700"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="p-6 max-h-[60vh] overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-8">
+      <!-- Left: Item Details -->
+      <div>
+        <p class="mb-4 text-sm">Finalizing invoice for Estimate <span class="font-bold">{{ estimate.id }}</span>. Stock for these items has already been deducted.</p>
+        <div class="mb-4">
+          <label class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Assign GST Rate per Product</label>
+          <div class="border rounded-lg overflow-hidden dark:border-gray-600">
+            <table class="w-full text-sm">
+              <thead class="bg-gray-50 dark:bg-gray-700/50">
+                <tr>
+                  <th class="p-2 text-left">Product</th>
+                  <th class="p-2 text-center w-32">GST Rate (%)</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (itemWithGst of itemsWithGst(); track itemWithGst.item.materialNo) {
+                  <tr class="border-t dark:border-gray-600">
+                    <td class="p-2 font-medium">{{ itemWithGst.item.productName }}</td>
+                    <td class="p-2">
+                      <input type="number" [value]="itemWithGst.gstRate" (input)="updateItemGstRate(itemWithGst.item.materialNo, $event)" min="0" class="w-full p-1.5 rounded-md bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-500 text-center">
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center">
+            <input id="applyIgst" type="checkbox" [checked]="applyIgst()" (change)="applyIgst.set($event.target.checked)" class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 dark:bg-gray-600 dark:border-gray-500">
+            <label for="applyIgst" class="ml-2 text-sm font-medium text-gray-900 dark:text-white">Apply IGST (for Inter-State sales)</label>
+          </div>
+          <p class="text-xs text-gray-500 dark:text-gray-400 mt-1 pl-6">
+              Check this box if customer's state (<span class="font-semibold">{{ estimate.customer?.state }}</span>) is different from company state (<span class="font-semibold">{{ gstSalesService.COMPANY_STATE }}</span>).
+          </p>
+        </div>
+      </div>
+
+      <!-- Right: Payment Details -->
+      <div class="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+          <h4 class="text-lg font-bold mb-4">Payment Settlement</h4>
+          <div class="space-y-3 text-sm mb-6">
+            <div class="flex justify-between font-bold text-base">
+                <span>Grand Total:</span> 
+                <span>₹{{ estimate.grandTotal | number:'1.2-2' }}</span>
+            </div>
+             <div class="flex justify-between">
+                <span>Advance Paid ({{estimate.advancePaymentMethod}}):</span> 
+                <span class="text-green-600 dark:text-green-400">- ₹{{ estimate.advanceAmount | number:'1.2-2' }}</span>
+            </div>
+            <div class="flex justify-between text-base font-bold border-t dark:border-gray-600 pt-2 mt-2">
+                <span>Balance Due:</span> 
+                <span class="text-red-600 dark:text-red-400">₹{{ balanceDue() | number:'1.2-2' }}</span>
+            </div>
+          </div>
+          
+          <form [formGroup]="balancePaymentForm" class="space-y-4">
+              <div>
+                <label class="block mb-2 text-sm font-medium">Received Payment</label>
+                <input type="number" formControlName="receivedPayment" class="w-full p-2.5 rounded-lg bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600" placeholder="Enter exact amount received">
+                @if (balancePaymentForm.get('receivedPayment')?.invalid && balancePaymentForm.get('receivedPayment')?.touched) {
+                  @let error = balancePaymentForm.get('receivedPayment')?.errors;
+                  @if (error?.['required']) {
+                    <p class="text-red-500 text-xs mt-1">Received amount is required.</p>
+                  }
+                  @if (error?.['mismatch']) {
+                     <p class="text-red-500 text-xs mt-1">
+                      Received amount must exactly match the balance due of ₹{{ error['expected'] | number:'1.2-2' }}.
+                    </p>
+                  }
+                }
+              </div>
+              <div>
+                <label class="block mb-2 text-sm font-medium">Payment Method</label>
+                <select formControlName="balancePaymentMethod" class="w-full p-2.5 rounded-lg bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+                    @for(method of paymentMethods; track method) {
+                        <option [value]="method">{{ method }}</option>
+                    }
+                </select>
+              </div>
+          </form>
+
+          @if(balancePaymentForm.valid) {
+             <div class="mt-4 p-3 flex items-center text-sm text-green-700 bg-green-100 rounded-lg dark:bg-green-900/50 dark:text-green-300" role="alert">
+                <i class="fas fa-check-circle mr-2"></i>
+                <span class="font-semibold">Balance amount matched. Ready to generate invoice.</span>
+            </div>
+          }
+      </div>
+
+    </div>
+    <div class="flex justify-end p-6 border-t dark:border-gray-700">
+      <button (click)="closeCreateInvoiceModal()" class="mr-2 bg-gray-200 text-gray-700 font-bold py-2 px-4 rounded-lg hover:bg-gray-300">Cancel</button>
+      <button (click)="confirmInvoiceCreation()" [disabled]="balancePaymentForm.invalid" class="bg-green-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-green-700 disabled:bg-green-300 disabled:cursor-not-allowed">Confirm & Generate Invoice</button>
+    </div>
+  </div>
+</div>
+}
+
+<!-- View Invoice Modal -->
+@if (showViewInvoiceModal() && selectedInvoice(); as invoice) {
+<div class="fixed inset-0 bg-black bg-opacity-60 z-40 flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-5xl max-h-[90vh] flex flex-col">
+    <div class="flex justify-between items-center p-6 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
+      <h3 class="text-2xl font-bold text-gray-900 dark:text-white">Invoice Preview: {{ invoice.id }}</h3>
+      <button (click)="closeViewInvoiceModal()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"><i class="fas fa-times text-2xl"></i></button>
+    </div>
+    <div class="p-6 overflow-y-auto">
+      <!-- Reusing print logic structure for preview -->
+       <div class="print-container font-sans">
+            <header class="flex justify-between items-start border-b pb-4 mb-4">
+              <div>
+                <h1 class="text-3xl font-bold text-blue-600">InvPro</h1>
+                <p class="text-gray-500">123 Business Rd, Commerce City, Maharashtra</p>
+                <p class="text-gray-500">GSTIN: 27AAAAA0000A1Z5</p>
+              </div>
+              <div class="text-right">
+                <h2 class="text-3xl font-bold uppercase text-gray-800 dark:text-gray-200">Tax Invoice</h2>
+                <p><strong>Invoice No:</strong> {{ invoice.id }}</p>
+                <p><strong>Date:</strong> {{ invoice.billedOn | date:'medium' }}</p>
+                <p><strong>Reference No:</strong> {{ invoice.estimateId }}</p>
+              </div>
+            </header>
+
+            <section class="mb-8">
+               @if(invoice.customer; as customer) {
+                  <h3 class="font-semibold text-gray-800 dark:text-gray-300">Bill To:</h3>
+                  <p class="font-bold">{{ customer.name }}</p>
+                  <p>{{ customer.address }}</p>
+                  <p>Contact: {{ customer.contactNo }}</p>
+               }
+            </section>
+
+            <main>
+              <table class="w-full text-sm">
+                <thead class="bg-gray-100 dark:bg-gray-700">
+                  <tr>
+                    <th class="p-2 text-left font-semibold">#</th>
+                    <th class="p-2 text-left font-semibold">Product Details</th>
+                    <th class="p-2 text-center font-semibold">Qty</th>
+                    <th class="p-2 text-right font-semibold">Price (excl. tax)</th>
+                    <th class="p-2 text-center font-semibold">GST Rate</th>
+                    <th class="p-2 text-right font-semibold">Final Price</th>
+                  </tr>
+                </thead>
+                <tbody>
+                 @for (item of invoice.items; track item.materialNo; let i = $index) {
+                      <tr class="border-b dark:border-gray-600">
+                        <td class="p-2 align-top">{{ i + 1 }}</td>
+                        <td class="p-2 align-top">
+                          <p class="font-semibold">{{ item.productName }} ({{ item.materialNo }})</p>
+                          <p class="text-xs text-gray-500 dark:text-gray-400">{{ item.productCategory }} / {{ item.productModel }}</p>
+                          <p class="text-xs text-gray-500 dark:text-gray-400">Size: {{ item.size }} / Seater: {{ item.seater }}</p>
+                        </td>
+                        <td class="p-2 align-top text-center">{{ item.quantityToSell }}</td>
+                        <td class="p-2 align-top text-right">{{ item.priceBeforeGst | number:'1.2-2' }}</td>
+                        <td class="p-2 align-top text-center">{{ item.gstRate }}%</td>
+                        <td class="p-2 align-top text-right font-semibold">₹{{ (item.finalPrice * (item.quantityToSell ?? 0)) | number:'1.2-2' }}</td>
+                      </tr>
+                 }
+                </tbody>
+              </table>
+            </main>
+
+            <footer class="mt-8">
+                <div class="flex justify-end">
+                    <div class="w-full max-w-sm space-y-2 text-sm">
+                         <div class="flex justify-between"><span>Taxable Amount:</span> <span>{{ invoice.taxableAmount | number:'1.2-2' }}</span></div>
+                         @if (invoice.isIgstSale) {
+                           <div class="flex justify-between"><span>IGST:</span> <span>{{ invoice.igst | number:'1.2-2' }}</span></div>
+                         } @else {
+                           <div class="flex justify-between"><span>CGST:</span> <span>{{ invoice.cgst | number:'1.2-2' }}</span></div>
+                           <div class="flex justify-between"><span>SGST:</span> <span>{{ invoice.sgst | number:'1.2-2' }}</span></div>
+                         }
+                         <div class="flex justify-between font-bold text-lg border-t-2 dark:border-gray-600 mt-2 pt-2"><span>Grand Total:</span> <span>₹{{ invoice.grandTotal | number:'1.2-2' }}</span></div>
+                    </div>
+                </div>
+            </footer>
+          </div>
+    </div>
+    <div class="flex justify-end items-center p-6 border-t border-gray-200 dark:border-gray-700 flex-shrink-0">
+      <button (click)="closeViewInvoiceModal()" class="bg-gray-200 text-gray-700 dark:bg-gray-600 dark:text-gray-200 font-bold py-2 px-4 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-500 mr-2">Close</button>
+      <button (click)="printInvoice(invoice)" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-blue-700"><i class="fas fa-print mr-2"></i>Print</button>
+    </div>
+  </div>
+</div>
+}
+
+<!-- Reverse Invoice Confirmation Modal -->
+@if (showReverseConfirmModal() && invoiceToReverse(); as invoice) {
+<div class="fixed inset-0 bg-black bg-opacity-60 z-40 flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-lg">
+    <div class="flex justify-between items-center p-6 border-b dark:border-gray-700">
+      <h3 class="text-xl font-bold text-red-600 dark:text-red-400">Confirm Invoice Reversal</h3>
+      <button (click)="closeReverseConfirmModal()" class="text-gray-500 hover:text-gray-700"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="p-6">
+      <p class="mb-4">You are about to reverse GST Invoice <span class="font-bold">{{ invoice.id }}</span>. This action cannot be undone.</p>
+      <ul class="list-disc list-inside text-sm space-y-1 mb-4 p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+        <li>All items on this invoice will be returned to inventory stock.</li>
+        <li>The original estimate (<span class="font-mono">{{ invoice.estimateId }}</span>) will be moved back to 'Draft' status in Estimate Reports.</li>
+      </ul>
+      <div>
+        <label for="reversalReason" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Reason for Reversal (Required)</label>
+        <textarea 
+          id="reversalReason" 
+          rows="3" 
+          [value]="reversalReason()" 
+          (input)="reversalReason.set($event.target.value)"
+          class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600"
+          placeholder="e.g., Customer cancelled the order, incorrect item billed..."></textarea>
+      </div>
+    </div>
+    <div class="flex justify-end p-6 border-t dark:border-gray-700">
+      <button (click)="closeReverseConfirmModal()" class="mr-2 bg-gray-200 text-gray-700 font-bold py-2 px-4 rounded-lg hover:bg-gray-300">Cancel</button>
+      <button 
+        (click)="confirmReverseInvoice()" 
+        [disabled]="reversalReason().trim().length === 0"
+        class="bg-red-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-red-700 disabled:bg-red-300 disabled:cursor-not-allowed">
+        Confirm & Reverse Invoice
+      </button>
+    </div>
+  </div>
+</div>
+}
+
+<!-- Cancel Pending Billing Confirmation Modal -->
+@if (showCancelConfirmModal() && estimateToCancel(); as estimate) {
+<div class="fixed inset-0 bg-black bg-opacity-60 z-40 flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-lg">
+    <div class="flex justify-between items-center p-6 border-b dark:border-gray-700">
+      <h3 class="text-xl font-bold text-red-600 dark:text-red-400">Confirm Cancellation</h3>
+      <button (click)="closeCancelConfirmModal()" class="text-gray-500 hover:text-gray-700"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="p-6">
+      <p class="mb-4">You are about to cancel the pending invoice for Estimate <span class="font-bold">{{ estimate.id }}</span>. This action cannot be undone.</p>
+      <ul class="list-disc list-inside text-sm space-y-1 mb-4 p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+        <li>All items reserved for this estimate will be returned to inventory stock.</li>
+        <li>The estimate will be moved back to 'Draft' status in Estimate Reports.</li>
+      </ul>
+      <div>
+        <label for="cancellationReason" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Reason for Cancellation (Required)</label>
+        <textarea 
+          id="cancellationReason" 
+          rows="3" 
+          [value]="cancellationReason()" 
+          (input)="cancellationReason.set($event.target.value)"
+          class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600"
+          placeholder="e.g., Customer request, incorrect estimate..."></textarea>
+      </div>
+    </div>
+    <div class="flex justify-end p-6 border-t dark:border-gray-700">
+      <button (click)="closeCancelConfirmModal()" class="mr-2 bg-gray-200 text-gray-700 font-bold py-2 px-4 rounded-lg hover:bg-gray-300">Cancel</button>
+      <button 
+        (click)="confirmCancelPendingBilling()" 
+        [disabled]="cancellationReason().trim().length === 0"
+        class="bg-red-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-red-700 disabled:bg-red-300 disabled:cursor-not-allowed">
+        Confirm Cancellation
+      </button>
+    </div>
+  </div>
+</div>
+}

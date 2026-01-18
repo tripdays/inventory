@@ -1,0 +1,133 @@
+<aside class="h-full bg-white dark:bg-slate-800 shadow-md flex flex-col overflow-x-hidden">
+  <div class="flex items-center p-6 border-b border-slate-200 dark:border-slate-700" [class.justify-center]="!isExpanded()">
+    <i class="fas fa-boxes-stacked text-3xl text-blue-500 flex-shrink-0"></i>
+    @if(isExpanded()) {
+      <span class="ml-3 text-2xl font-bold text-slate-800 dark:text-white whitespace-nowrap">InvPro</span>
+    }
+  </div>
+  <nav class="flex-1 p-4 flex flex-col">
+    <ul class="space-y-2">
+      @if(authService.hasScreenAccess('dashboard')) {
+      <li>
+        <button (click)="onNavigate('dashboard')" [class]="currentView() === 'dashboard' ? 'bg-blue-100 dark:bg-slate-700 text-blue-600 dark:text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'" class="flex items-center w-full px-4 py-3 rounded-lg transition-colors duration-200" [class.justify-center]="!isExpanded()" [title]="isExpanded() ? '' : 'Dashboard'">
+          <i class="fas fa-chart-pie w-6 text-center text-lg"></i>
+          @if(isExpanded()) {
+            <span class="ml-4 font-medium">Dashboard</span>
+          }
+        </button>
+      </li>
+      }
+      @if(authService.hasScreenAccess('creation')) {
+      <li>
+        <button (click)="onNavigate('creation')" [class]="currentView() === 'creation' ? 'bg-blue-100 dark:bg-slate-700 text-blue-600 dark:text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'" class="flex items-center w-full px-4 py-3 rounded-lg transition-colors duration-200" [class.justify-center]="!isExpanded()" [title]="isExpanded() ? '' : 'Creation'">
+          <i class="fas fa-plus-square w-6 text-center text-lg"></i>
+          @if(isExpanded()) {
+            <span class="ml-4 font-medium">Creation</span>
+          }
+        </button>
+      </li>
+      }
+      @if(authService.hasScreenAccess('inward')) {
+      <li>
+        <button (click)="onNavigate('inward')" [class]="currentView() === 'inward' ? 'bg-blue-100 dark:bg-slate-700 text-blue-600 dark:text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'" class="flex items-center w-full px-4 py-3 rounded-lg transition-colors duration-200" [class.justify-center]="!isExpanded()" [title]="isExpanded() ? '' : 'Inward'">
+          <i class="fas fa-arrow-down-short-wide w-6 text-center text-lg"></i>
+          @if(isExpanded()) {
+            <span class="ml-4 font-medium">Inward</span>
+          }
+        </button>
+      </li>
+      }
+      @if(authService.hasScreenAccess('inventory')) {
+      <li>
+        <button (click)="onNavigate('inventory')" [class]="currentView() === 'inventory' ? 'bg-blue-100 dark:bg-slate-700 text-blue-600 dark:text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'" class="flex items-center w-full px-4 py-3 rounded-lg transition-colors duration-200" [class.justify-center]="!isExpanded()" [title]="isExpanded() ? '' : 'Inventory'">
+          <i class="fas fa-warehouse w-6 text-center text-lg"></i>
+          @if(isExpanded()) {
+            <span class="ml-4 font-medium">Inventory</span>
+          }
+        </button>
+      </li>
+      }
+      @if(authService.hasScreenAccess('estimate')) {
+      <li>
+        <button (click)="onNavigate('estimate')" [class]="currentView() === 'estimate' ? 'bg-blue-100 dark:bg-slate-700 text-blue-600 dark:text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'" class="flex items-center w-full px-4 py-3 rounded-lg transition-colors duration-200" [class.justify-center]="!isExpanded()" [title]="isExpanded() ? '' : 'Estimate'">
+          <i class="fas fa-file-invoice-dollar w-6 text-center text-lg"></i>
+          @if(isExpanded()) {
+            <span class="ml-4 font-medium">Estimate</span>
+          }
+        </button>
+      </li>
+      }
+      @if(authService.hasScreenAccess('gstSales')) {
+      <li>
+        <button (click)="onNavigate('gst-sales')" [class]="currentView() === 'gst-sales' ? 'bg-blue-100 dark:bg-slate-700 text-blue-600 dark:text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'" class="flex items-center w-full px-4 py-3 rounded-lg transition-colors duration-200" [class.justify-center]="!isExpanded()" [title]="isExpanded() ? '' : 'GST Sales'">
+          <i class="fas fa-receipt w-6 text-center text-lg"></i>
+          @if(isExpanded()) {
+            <span class="ml-4 font-medium">GST Sales</span>
+          }
+        </button>
+      </li>
+      }
+       @if(authService.hasScreenAccess('logistics')) {
+      <li>
+        <button (click)="onNavigate('logistics')" [class]="currentView() === 'logistics' ? 'bg-blue-100 dark:bg-slate-700 text-blue-600 dark:text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'" class="flex items-center w-full px-4 py-3 rounded-lg transition-colors duration-200" [class.justify-center]="!isExpanded()" [title]="isExpanded() ? '' : 'Logistics'">
+          <i class="fas fa-truck-fast w-6 text-center text-lg"></i>
+          @if(isExpanded()) {
+            <span class="ml-4 font-medium">Logistics</span>
+          }
+        </button>
+      </li>
+      }
+       @if(authService.hasScreenAccess('reports')) {
+      <li>
+        <button (click)="onNavigate('reports')" [class]="currentView() === 'reports' ? 'bg-blue-100 dark:bg-slate-700 text-blue-600 dark:text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'" class="flex items-center w-full px-4 py-3 rounded-lg transition-colors duration-200" [class.justify-center]="!isExpanded()" [title]="isExpanded() ? '' : 'Reports'">
+          <i class="fas fa-chart-bar w-6 text-center text-lg"></i>
+          @if(isExpanded()) {
+            <span class="ml-4 font-medium">Reports</span>
+          }
+        </button>
+      </li>
+      }
+       @if(authService.hasScreenAccess('admin')) {
+        <li>
+            <button (click)="onNavigate('admin')" [class]="currentView() === 'admin' ? 'bg-blue-100 dark:bg-slate-700 text-blue-600 dark:text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'" class="flex items-center w-full px-4 py-3 rounded-lg transition-colors duration-200" [class.justify-center]="!isExpanded()" [title]="isExpanded() ? '' : 'Admin'">
+            <i class="fas fa-user-shield w-6 text-center text-lg"></i>
+            @if(isExpanded()) {
+                <span class="ml-4 font-medium">Admin</span>
+            }
+            </button>
+        </li>
+       }
+    </ul>
+    <div class="mt-auto space-y-2">
+       <!-- Pin Button -->
+      <button (click)="togglePin.emit()" class="flex items-center w-full px-4 py-3 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors duration-200" [class.justify-center]="!isExpanded()" [title]="isPinned() ? 'Unpin Sidebar' : 'Pin Sidebar'">
+        <i class="fas fa-thumbtack w-6 text-center text-lg text-slate-500 dark:text-slate-400 transition-transform duration-300" [class.rotate-45]="isPinned()"></i>
+        @if(isExpanded()) {
+          <span class="ml-4 font-medium">{{ isPinned() ? 'Unpin' : 'Pin' }}</span>
+        }
+      </button>
+
+      <!-- Theme Toggle -->
+      <div class="flex items-center w-full px-4 py-3 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700" [class.justify-center]="!isExpanded()">
+        @if(isExpanded()) {
+            <span class="font-medium text-slate-700 dark:text-slate-300">Theme</span>
+        }
+        <button (click)="themeService.toggleTheme()" class="p-2 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" [class.ml-auto]="isExpanded()" [title]="isExpanded() ? '' : 'Toggle Theme'">
+            @if (themeService.theme() === 'light') {
+                <i class="fas fa-moon text-lg text-slate-600 dark:text-slate-300"></i>
+            } @else {
+                <i class="fas fa-sun text-lg text-yellow-400"></i>
+            }
+        </button>
+      </div>
+
+      <!-- Logout -->
+      <button (click)="onLogout()" class="flex items-center w-full px-4 py-3 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors duration-200" [class.justify-center]="!isExpanded()" [title]="isExpanded() ? '' : 'Logout'">
+        <i class="fas fa-sign-out-alt w-6 text-center text-lg"></i>
+        @if(isExpanded()) {
+          <span class="ml-4 font-medium">Logout</span>
+        }
+      </button>
+    </div>
+  </nav>
+</aside>

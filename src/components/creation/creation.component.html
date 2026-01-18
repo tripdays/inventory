@@ -1,0 +1,227 @@
+<div class="p-8 pt-6">
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+    
+    <!-- Create Supplier -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-xl font-bold text-gray-800 dark:text-white flex items-center">
+          <i class="fas fa-truck text-blue-500 mr-3"></i>
+          Create Supplier
+        </h2>
+        <div class="flex space-x-2">
+            <button (click)="downloadSupplierTemplate()" class="bg-gray-500 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-md hover:bg-gray-600">
+                <i class="fas fa-download mr-1"></i> Template
+            </button>
+            <button (click)="openSupplierBulkUploadModal()" class="bg-teal-500 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-md hover:bg-teal-600">
+                <i class="fas fa-upload mr-1"></i> Upload
+            </button>
+        </div>
+      </div>
+      <form [formGroup]="supplierForm" (ngSubmit)="saveSupplier()" class="space-y-4">
+        <input formControlName="supplierName" placeholder="Supplier Name" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+        <input formControlName="supplierAddress" placeholder="Address" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+        <input formControlName="contactNo" placeholder="Contact No" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+        <input formControlName="mailId" type="email" placeholder="Email ID" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+        <input formControlName="gstNo" placeholder="GST NO (Optional)" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+        <input formControlName="agentNo" placeholder="Agent No (Optional)" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+        
+        <div class="flex justify-end pt-2">
+          <button type="submit" [disabled]="supplierForm.invalid || !authService.hasScreenActionPermission('creation', 'create')" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-blue-700 disabled:bg-blue-400 disabled:cursor-not-allowed w-full">
+            Save Supplier
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Create Category -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-xl font-bold text-gray-800 dark:text-white flex items-center">
+          <i class="fas fa-sitemap text-green-500 mr-3"></i>
+          Create Category/Product Type
+        </h2>
+         <div class="flex space-x-2">
+            <button (click)="downloadCategoryTemplate()" class="bg-gray-500 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-md hover:bg-gray-600">
+                <i class="fas fa-download mr-1"></i> Template
+            </button>
+            <button (click)="openCategoryBulkUploadModal()" class="bg-teal-500 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-md hover:bg-teal-600">
+                <i class="fas fa-upload mr-1"></i> Upload
+            </button>
+        </div>
+      </div>
+      <form [formGroup]="categoryForm" (ngSubmit)="saveCategory()" class="space-y-4">
+        <input formControlName="productCategory" placeholder="Product Category (e.g., Sofa, Chair)" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+        <input formControlName="productName" placeholder="Product Name" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+        <input formControlName="productModel" placeholder="Product Model" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+        <input formControlName="size" placeholder="Size" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+        <input formControlName="seater" placeholder="Seater" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+        
+        <div class="flex justify-end pt-2">
+          <button type="submit" [disabled]="categoryForm.invalid || !authService.hasScreenActionPermission('creation', 'create')" class="bg-green-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-green-700 disabled:bg-green-400 disabled:cursor-not-allowed w-full">
+            Save Category
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Bulk Supplier Upload Modal -->
+@if (showSupplierBulkUploadModal()) {
+<div class="fixed inset-0 bg-black bg-opacity-60 z-40 flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col">
+    <div class="p-6 border-b dark:border-gray-700 flex justify-between items-center">
+      <h3 class="text-xl font-bold">Bulk Supplier Upload</h3>
+      <button (click)="closeSupplierBulkUploadModal()"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="flex-1 flex flex-col p-6 overflow-hidden">
+      <div class="mb-4 p-4 border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/50 rounded-lg text-sm">
+        <h4 class="font-bold mb-2">Instructions:</h4>
+        <ol class="list-decimal list-inside space-y-1">
+          <li>Download the Excel template. Do not change the column headers.</li>
+          <li>'Supplier Name' is required. Other fields are optional.</li>
+          <li>The system will check for duplicate supplier names before importing.</li>
+        </ol>
+      </div>
+
+      <div class="flex items-center gap-4 mb-4">
+        <button (click)="downloadSupplierTemplate()" class="bg-gray-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-gray-700">
+          <i class="fas fa-download mr-2"></i> Download Template
+        </button>
+        <input type="file" (change)="handleSupplierFileUpload($event)" accept=".xlsx, .xls" class="block w-full text-sm text-gray-900 border border-gray-300 rounded-lg cursor-pointer bg-gray-50 dark:text-gray-400 focus:outline-none dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400">
+      </div>
+      
+      @let previewItems = supplierPreview();
+      @if (previewItems.length > 0) {
+        <div class="border-t dark:border-gray-700 pt-4 flex-1 overflow-y-auto">
+           <div class="flex justify-between items-center mb-2 text-sm">
+              <p>Found {{ previewItems.length }} suppliers in your file.</p>
+              <p>
+                <span class="text-green-600 dark:text-green-400 font-semibold">{{ validSupplierPreviewCount() }} valid</span>, 
+                <span class="text-red-600 dark:text-red-400 font-semibold">{{ invalidSupplierPreviewCount() }} invalid</span>
+              </p>
+           </div>
+           <div class="max-h-full overflow-auto">
+              <table class="w-full text-xs">
+                <thead class="bg-gray-100 dark:bg-gray-700/50 sticky top-0">
+                  <tr>
+                    <th class="p-2 text-left">Supplier Name</th>
+                    <th class="p-2 text-left">Address</th>
+                    <th class="p-2 text-left">Contact No</th>
+                    <th class="p-2 text-left">Email</th>
+                    <th class="p-2 text-left">GST NO</th>
+                    <th class="p-2 text-left">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (item of previewItems; track $index) {
+                    <tr class="border-b dark:border-gray-700" [class]="item.status === 'invalid' ? 'bg-red-50 dark:bg-red-900/20' : ''">
+                      <td class="p-2 font-medium">{{ item.data['Supplier Name'] }}</td>
+                      <td class="p-2">{{ item.data['Address'] }}</td>
+                      <td class="p-2">{{ item.data['Contact No'] }}</td>
+                      <td class="p-2">{{ item.data['Email ID'] }}</td>
+                      <td class="p-2">{{ item.data['GST NO'] }}</td>
+                      <td class="p-2">
+                        @if (item.status === 'valid') {
+                          <span class="font-semibold text-green-600 dark:text-green-400">Valid</span>
+                        } @else {
+                          <span class="font-semibold text-red-600 dark:text-red-400">{{ item.error }}</span>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+           </div>
+        </div>
+      }
+    </div>
+    <div class="flex justify-end p-6 border-t dark:border-gray-700">
+      <button (click)="closeSupplierBulkUploadModal()" class="mr-2 bg-gray-200 text-gray-700 font-bold py-2 px-4 rounded-lg hover:bg-gray-300">Cancel</button>
+      <button (click)="importValidSuppliers()" [disabled]="hasNoValidSuppliersToImport()" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-blue-700 disabled:bg-blue-300 disabled:cursor-not-allowed">
+        Import Valid Suppliers
+      </button>
+    </div>
+  </div>
+</div>
+}
+
+<!-- Bulk Category Upload Modal -->
+@if (showCategoryBulkUploadModal()) {
+<div class="fixed inset-0 bg-black bg-opacity-60 z-40 flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col">
+    <div class="p-6 border-b dark:border-gray-700 flex justify-between items-center">
+      <h3 class="text-xl font-bold">Bulk Category Upload</h3>
+      <button (click)="closeCategoryBulkUploadModal()"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="flex-1 flex flex-col p-6 overflow-hidden">
+      <div class="mb-4 p-4 border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/50 rounded-lg text-sm">
+        <h4 class="font-bold mb-2">Instructions:</h4>
+        <ol class="list-decimal list-inside space-y-1">
+          <li>Download the Excel template. Do not change the column headers.</li>
+          <li>'Product Category' and 'Product Name' are required.</li>
+          <li>The system will check for duplicates based on the full combination of fields.</li>
+        </ol>
+      </div>
+
+      <div class="flex items-center gap-4 mb-4">
+        <button (click)="downloadCategoryTemplate()" class="bg-gray-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-gray-700">
+          <i class="fas fa-download mr-2"></i> Download Template
+        </button>
+        <input type="file" (change)="handleCategoryFileUpload($event)" accept=".xlsx, .xls" class="block w-full text-sm text-gray-900 border border-gray-300 rounded-lg cursor-pointer bg-gray-50 dark:text-gray-400 focus:outline-none dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400">
+      </div>
+      
+      @let previewItems = categoryPreview();
+      @if (previewItems.length > 0) {
+        <div class="border-t dark:border-gray-700 pt-4 flex-1 overflow-y-auto">
+           <div class="flex justify-between items-center mb-2 text-sm">
+              <p>Found {{ previewItems.length }} categories in your file.</p>
+              <p>
+                <span class="text-green-600 dark:text-green-400 font-semibold">{{ validCategoryPreviewCount() }} valid</span>, 
+                <span class="text-red-600 dark:text-red-400 font-semibold">{{ invalidCategoryPreviewCount() }} invalid</span>
+              </p>
+           </div>
+           <div class="max-h-full overflow-auto">
+              <table class="w-full text-xs">
+                <thead class="bg-gray-100 dark:bg-gray-700/50 sticky top-0">
+                  <tr>
+                    <th class="p-2 text-left">Product Category</th>
+                    <th class="p-2 text-left">Product Name</th>
+                    <th class="p-2 text-left">Model</th>
+                    <th class="p-2 text-left">Size</th>
+                    <th class="p-2 text-left">Seater</th>
+                    <th class="p-2 text-left">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (item of previewItems; track $index) {
+                    <tr class="border-b dark:border-gray-700" [class]="item.status === 'invalid' ? 'bg-red-50 dark:bg-red-900/20' : ''">
+                      <td class="p-2 font-medium">{{ item.data['Product Category'] }}</td>
+                      <td class="p-2">{{ item.data['Product Name'] }}</td>
+                      <td class="p-2">{{ item.data['Product Model'] }}</td>
+                      <td class="p-2">{{ item.data['Size'] }}</td>
+                      <td class="p-2">{{ item.data['Seater'] }}</td>
+                      <td class="p-2">
+                        @if (item.status === 'valid') {
+                          <span class="font-semibold text-green-600 dark:text-green-400">Valid</span>
+                        } @else {
+                          <span class="font-semibold text-red-600 dark:text-red-400">{{ item.error }}</span>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+           </div>
+        </div>
+      }
+    </div>
+    <div class="flex justify-end p-6 border-t dark:border-gray-700">
+      <button (click)="closeCategoryBulkUploadModal()" class="mr-2 bg-gray-200 text-gray-700 font-bold py-2 px-4 rounded-lg hover:bg-gray-300">Cancel</button>
+      <button (click)="importValidCategories()" [disabled]="hasNoValidCategoriesToImport()" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-blue-700 disabled:bg-blue-300 disabled:cursor-not-allowed">
+        Import Valid Categories
+      </button>
+    </div>
+  </div>
+</div>
+}

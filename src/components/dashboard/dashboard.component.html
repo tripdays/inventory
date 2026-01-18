@@ -1,0 +1,164 @@
+<div class="p-8 pt-6">
+  <div class="mb-6">
+    @if(currentUser(); as user) {
+      <h1 class="text-2xl font-bold text-slate-800 dark:text-white">Hello, {{ user.fullName }}!</h1>
+      <p class="text-slate-600 dark:text-slate-400">Here's a summary of your inventory operations.</p>
+    }
+  </div>
+
+  <!-- Main Grid Layout -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+    <!-- Left/Main Column -->
+    <div class="lg:col-span-2 space-y-6">
+      <!-- Key Metric Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-md">
+          <div class="flex items-center mb-2">
+            <div class="bg-blue-100 dark:bg-blue-900/50 p-3 rounded-full"><i class="fas fa-boxes-stacked text-xl text-blue-500"></i></div>
+            <h3 class="ml-3 text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase">Total Inventory Value</h3>
+          </div>
+          <p class="text-3xl font-bold text-slate-800 dark:text-white">₹{{ totalInventoryValue() | number:'1.2-2' }}</p>
+          <button (click)="onNavigate('inventory')" class="mt-3 text-sm font-medium text-blue-600 hover:underline">View Inventory</button>
+        </div>
+        <div class="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-md">
+          <div class="flex items-center mb-2">
+            <div class="bg-green-100 dark:bg-green-900/50 p-3 rounded-full"><i class="fas fa-sack-dollar text-xl text-green-500"></i></div>
+            <h3 class="ml-3 text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase">Total Sales</h3>
+          </div>
+          <p class="text-3xl font-bold text-slate-800 dark:text-white">₹{{ totalSalesValue() | number:'1.2-2' }}</p>
+          <button (click)="onNavigate('gst-sales')" class="mt-3 text-sm font-medium text-green-600 hover:underline">View Sales</button>
+        </div>
+        <div class="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-md">
+          <div class="flex items-center mb-2">
+            <div class="bg-purple-100 dark:bg-purple-900/50 p-3 rounded-full"><i class="fas fa-truck-fast text-xl text-purple-500"></i></div>
+            <h3 class="ml-3 text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase">Pending Deliveries</h3>
+          </div>
+          <p class="text-3xl font-bold text-slate-800 dark:text-white">{{ pendingDeliveriesCount() }}</p>
+          <button (click)="onNavigate('logistics')" class="mt-3 text-sm font-medium text-purple-600 hover:underline">Manage Deliveries</button>
+        </div>
+        <div class="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-md">
+          <div class="flex items-center mb-2">
+            <div class="bg-red-100 dark:bg-red-900/50 p-3 rounded-full"><i class="fas fa-triangle-exclamation text-xl text-red-500"></i></div>
+            <h3 class="ml-3 text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase">Low Stock Items</h3>
+          </div>
+          <p class="text-3xl font-bold text-slate-800 dark:text-white">{{ lowStockItemsCount() }}</p>
+          <button (click)="onNavigate('inventory')" class="mt-3 text-sm font-medium text-red-600 hover:underline">View Alerts</button>
+        </div>
+      </div>
+
+      <!-- Sales Over Time Chart -->
+      <div class="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-md">
+        <h3 class="text-lg font-bold text-slate-800 dark:text-white mb-4">Sales Over Time</h3>
+        <div #salesChart class="w-full h-[300px] relative">
+          @if(salesByMonth().length === 0) {
+            <div class="flex items-center justify-center h-full text-slate-500">No sales data to display.</div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column -->
+    <div class="lg:col-span-1 space-y-6">
+      <!-- Recent Activity -->
+      <div class="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-md">
+        <h3 class="text-lg font-bold text-slate-800 dark:text-white mb-4">Recent Activity</h3>
+        @if (recentActivity().length > 0) {
+            <ul class="space-y-5 -mb-2">
+            @for (activity of recentActivity(); track $index) {
+                <li class="flex items-start">
+                <div class="flex-shrink-0 pt-1">
+                    <div class="w-8 h-8 rounded-full flex items-center justify-center bg-slate-100 dark:bg-slate-700">
+                        <i class="fas {{ activity.icon }}" [class]="activity.color"></i>
+                    </div>
+                </div>
+                <div class="ml-3 flex-1">
+                    <p class="text-sm font-medium text-slate-800 dark:text-slate-200">
+                        <span class="font-bold">{{ activity.user }}</span> {{ activity.description }}
+                    </p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">
+                        {{ formatTimeAgo(activity.timestamp) }} &middot; Ref: {{ activity.referenceId }}
+                    </p>
+                </div>
+                </li>
+            }
+            </ul>
+        } @else {
+            <div class="text-center py-8">
+                <i class="fas fa-history text-3xl text-slate-400 mb-2"></i>
+                <p class="text-sm text-slate-500 dark:text-slate-400">No recent activity to display.</p>
+            </div>
+        }
+      </div>
+
+      <!-- Upcoming Bills to Sales -->
+      <div class="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-md">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg font-bold text-slate-800 dark:text-white">Upcoming Bills to Sales</h3>
+            <button (click)="onNavigate('gst-sales')" class="text-sm font-medium text-blue-600 hover:underline">View All</button>
+        </div>
+        @if (upcomingBills().length > 0) {
+            <ul class="space-y-4 max-h-60 overflow-y-auto">
+            @for (bill of upcomingBills(); track bill.id) {
+                <li class="flex items-start">
+                <div class="flex-shrink-0 pt-1">
+                    <i class="fas fa-file-invoice text-lg text-slate-400 dark:text-slate-500"></i>
+                </div>
+                <div class="ml-3 flex-1">
+                    <div class="flex justify-between items-baseline">
+                        <p class="font-medium text-sm text-slate-800 dark:text-slate-200">{{ bill.customer?.name }}</p>
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">{{ bill.id }}</p>
+                    <p class="text-sm mt-1" [class]="getDateClass(bill.deliveryDate)">
+                        {{ formatRelativeDate(bill.deliveryDate) }}
+                         <span class="text-xs font-normal text-slate-500">({{ bill.deliveryDate | date:'shortDate' }})</span>
+                    </p>
+                </div>
+                </li>
+            }
+            </ul>
+        } @else {
+            <div class="text-center py-8">
+                <i class="fas fa-check-circle text-3xl text-green-500 mb-2"></i>
+                <p class="text-sm text-slate-500 dark:text-slate-400">No upcoming bills. All clear!</p>
+            </div>
+        }
+      </div>
+
+      <!-- Upcoming Deliveries -->
+      <div class="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-md">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg font-bold text-slate-800 dark:text-white">Upcoming Deliveries</h3>
+            <button (click)="onNavigate('logistics')" class="text-sm font-medium text-blue-600 hover:underline">View All</button>
+        </div>
+        @if (upcomingDeliveries().length > 0) {
+            <ul class="space-y-4 max-h-60 overflow-y-auto">
+            @for (delivery of upcomingDeliveries(); track delivery.id) {
+                <li class="flex items-start">
+                <div class="flex-shrink-0 pt-1">
+                    <i class="fas fa-truck text-lg text-slate-400 dark:text-slate-500"></i>
+                </div>
+                <div class="ml-3 flex-1">
+                    <div class="flex justify-between items-baseline">
+                        <p class="font-medium text-sm text-slate-800 dark:text-slate-200">{{ delivery.customer?.name }}</p>
+                        <span class="text-xs font-bold" [class]="delivery.deliveryStatus === 'Pending' ? 'text-yellow-500' : 'text-blue-500'">{{ delivery.deliveryStatus }}</span>
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">{{ delivery.id }}</p>
+                    <p class="text-sm mt-1" [class]="getDateClass(delivery.deliveryDate)">
+                        {{ formatRelativeDate(delivery.deliveryDate) }}
+                         <span class="text-xs font-normal text-slate-500">({{ delivery.deliveryDate | date:'shortDate' }})</span>
+                    </p>
+                </div>
+                </li>
+            }
+            </ul>
+        } @else {
+            <div class="text-center py-8">
+                <i class="fas fa-check-circle text-3xl text-green-500 mb-2"></i>
+                <p class="text-sm text-slate-500 dark:text-slate-400">No pending deliveries. All clear!</p>
+            </div>
+        }
+      </div>
+    </div>
+  </div>
+</div>

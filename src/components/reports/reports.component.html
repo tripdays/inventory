@@ -1,0 +1,633 @@
+<div class="p-8 pt-6">
+  <!-- Filters -->
+  <div class="mb-6 p-4 bg-white dark:bg-gray-800 rounded-xl shadow-md border dark:border-gray-700">
+    <form [formGroup]="dateFilterForm">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+        <div>
+          <label for="startDate" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Start Date</label>
+          <input type="date" id="startDate" formControlName="startDate" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600">
+        </div>
+        <div>
+          <label for="endDate" class="block text-sm font-medium text-gray-700 dark:text-gray-300">End Date</label>
+          <input type="date" id="endDate" formControlName="endDate" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600">
+        </div>
+        <div class="lg:col-span-2">
+            <div class="flex flex-wrap gap-2 items-center justify-end h-full">
+                <button type="button" (click)="setDateRange('today')" class="px-3 py-2 text-xs font-medium text-center text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600">Today</button>
+                <button type="button" (click)="setDateRange('month')" class="px-3 py-2 text-xs font-medium text-center text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600">This Month</button>
+                <button type="button" (click)="setDateRange('3month')" class="px-3 py-2 text-xs font-medium text-center text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600">3 Months</button>
+                <button type="button" (click)="setDateRange('6month')" class="px-3 py-2 text-xs font-medium text-center text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600">6 Months</button>
+                <button type="button" (click)="setDateRange('9month')" class="px-3 py-2 text-xs font-medium text-center text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600">9 Months</button>
+                <button type="button" (click)="setDateRange('year')" class="px-3 py-2 text-xs font-medium text-center text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600">This Year</button>
+                <button type="button" (click)="clearDates()" class="px-3 py-2 text-xs font-medium text-center text-white bg-blue-600 rounded-lg hover:bg-blue-700">
+                    <i class="fas fa-times mr-1"></i> Clear
+                </button>
+            </div>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Tabs -->
+  <div class="mb-6 border-b border-gray-200 dark:border-gray-700">
+    <nav class="flex space-x-4 overflow-x-auto pb-px">
+      <button (click)="activeCategory.set('payment')" [class]="activeCategory() === 'payment' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'" class="whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">Payment Reports</button>
+      <button (click)="activeCategory.set('logistics')" [class]="activeCategory() === 'logistics' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'" class="whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">Logistics Reports</button>
+      <button (click)="activeCategory.set('logisticsReversals')" [class]="activeCategory() === 'logisticsReversals' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'" class="whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">Logistics Reversals</button>
+      <button (click)="activeCategory.set('customers')" [class]="activeCategory() === 'customers' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'" class="whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">Customer Reports</button>
+      <button (click)="activeCategory.set('suppliers')" [class]="activeCategory() === 'suppliers' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'" class="whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">Supplier Reports</button>
+      <button (click)="activeCategory.set('stock')" [class]="activeCategory() === 'stock' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'" class="whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">Stock Reports</button>
+      <button (click)="activeCategory.set('estimate')" [class]="activeCategory() === 'estimate' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'" class="whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">Estimate Reports</button>
+      <button (click)="activeCategory.set('gst')" [class]="activeCategory() === 'gst' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'" class="whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">GST Sales Reports</button>
+      <button (click)="activeCategory.set('cycleCount')" [class]="activeCategory() === 'cycleCount' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'" class="whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">Cycle Count History</button>
+    </nav>
+  </div>
+
+  <!-- Report Content -->
+  @switch (activeCategory()) {
+    @case ('payment') {
+      <div>
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            @let summary = paymentReportSummary();
+            <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-md"><h4 class="text-sm text-gray-500">Total Payments Received</h4><p class="text-2xl font-bold">₹{{ summary.totalPayments | number:'1.2-2' }}</p></div>
+            <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-md"><h4 class="text-sm text-gray-500">Total Advance Payments</h4><p class="text-2xl font-bold text-yellow-500">₹{{ summary.totalAdvance | number:'1.2-2' }}</p></div>
+            <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-md"><h4 class="text-sm text-gray-500">Total Balance Settlements</h4><p class="text-2xl font-bold text-green-500">₹{{ summary.totalBalance | number:'1.2-2' }}</p></div>
+        </div>
+        <div class="flex justify-between items-center mb-2">
+          <h3 class="text-xl font-semibold">Payment Report</h3>
+          <button (click)="exportPaymentReport()" class="bg-blue-600 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-md hover:bg-blue-700"><i class="fas fa-file-csv mr-2"></i>Export</button>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-x-auto">
+          <table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
+            <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+              <tr>
+                <th class="px-6 py-3">Date</th>
+                <th class="px-6 py-3">Reference No</th>
+                <th class="px-6 py-3">Customer</th>
+                <th class="px-6 py-3">Type</th>
+                <th class="px-6 py-3">Method</th>
+                <th class="px-6 py-3">Amount</th>
+                <th class="px-6 py-3">Handled By</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for(payment of paymentReport(); track payment.referenceId + payment.paymentType) {
+                <tr class="border-b dark:border-gray-700">
+                  <td class="px-6 py-4 whitespace-nowrap">{{ payment.date | date:'short' }}</td>
+                  <td class="px-6 py-4 font-medium">{{ payment.referenceId }}</td>
+                  <td class="px-6 py-4">{{ payment.customerName }}</td>
+                  <td class="px-6 py-4">
+                     @if (payment.paymentType === 'Advance') {
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300">
+                        {{ payment.paymentType }}
+                      </span>
+                    } @else {
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300">
+                        {{ payment.paymentType }}
+                      </span>
+                    }
+                  </td>
+                  <td class="px-6 py-4">{{ payment.method }}</td>
+                  <td class="px-6 py-4 font-semibold">₹{{ payment.amount | number:'1.2-2' }}</td>
+                  <td class="px-6 py-4">{{ payment.handledBy }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="7" class="text-center p-6">No payment records found for the selected period.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+     @case ('logistics') {
+      <div>
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            @let summary = logisticsReportSummary();
+            <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-md"><h4 class="text-sm text-gray-500">Total Deliveries Completed</h4><p class="text-2xl font-bold">{{ summary.totalDeliveries }}</p></div>
+            <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-md"><h4 class="text-sm text-gray-500">Total Freight Cost</h4><p class="text-2xl font-bold">₹{{ summary.totalFreight | number:'1.2-2' }}</p></div>
+        </div>
+        <div class="flex justify-between items-center mb-2">
+          <h3 class="text-xl font-semibold">Logistics Report</h3>
+          <button (click)="exportLogisticsReport()" class="bg-blue-600 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-md hover:bg-blue-700"><i class="fas fa-file-csv mr-2"></i>Export</button>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-x-auto">
+          <table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
+            <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+              <tr>
+                <th class="px-6 py-3">Delivery Date</th>
+                <th class="px-6 py-3">Invoice No</th>
+                <th class="px-6 py-3">Customer</th>
+                <th class="px-6 py-3">E-Way Bill</th>
+                <th class="px-6 py-3">Vehicle Type</th>
+                <th class="px-6 py-3">Freight Amount</th>
+                <th class="px-6 py-3">Billed By</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for(item of logisticsReport(); track item.invoiceId) {
+                <tr class="border-b dark:border-gray-700">
+                  <td class="px-6 py-4 whitespace-nowrap">{{ item.deliveryDate | date:'shortDate' }}</td>
+                  <td class="px-6 py-4 font-medium">{{ item.invoiceId }}</td>
+                  <td class="px-6 py-4">{{ item.customerName }}</td>
+                  <td class="px-6 py-4">{{ item.eWayBillNo ?? 'N/A' }}</td>
+                  <td class="px-6 py-4">{{ item.vehicleType ?? 'N/A' }}</td>
+                  <td class="px-6 py-4 font-semibold">
+                    @if(item.freightAmount) {
+                      ₹{{ item.freightAmount | number:'1.2-2' }}
+                    } @else {
+                      N/A
+                    }
+                  </td>
+                  <td class="px-6 py-4">{{ item.billedBy }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="7" class="text-center p-6">No completed logistics records found for the selected period.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+    @case ('logisticsReversals') {
+      <div>
+        <div class="flex justify-between items-center mb-2">
+          <h3 class="text-xl font-semibold">Logistics Reversal Report</h3>
+          <button (click)="exportLogisticsReversalReport()" class="bg-blue-600 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-md hover:bg-blue-700"><i class="fas fa-file-csv mr-2"></i>Export</button>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-x-auto">
+          <table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
+            <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+              <tr>
+                <th class="px-6 py-3">Reversed On</th>
+                <th class="px-6 py-3">Estimate No</th>
+                <th class="px-6 py-3">Customer</th>
+                <th class="px-6 py-3">Grand Total</th>
+                <th class="px-6 py-3">Reversed By</th>
+                <th class="px-6 py-3">Reason</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for(log of logisticsReversalReport(); track log.item.id) {
+                <tr class="border-b dark:border-gray-700">
+                  <td class="px-6 py-4 whitespace-nowrap">{{ log.reversedOn | date:'short' }}</td>
+                  <td class="px-6 py-4 font-medium">{{ log.item.id }}</td>
+                  <td class="px-6 py-4">{{ log.item.customer?.name ?? 'Walk-in' }}</td>
+                  <td class="px-6 py-4 font-semibold">₹{{ log.item.grandTotal | number:'1.2-2' }}</td>
+                  <td class="px-6 py-4">{{ log.reversedBy }}</td>
+                  <td class="px-6 py-4">{{ log.reason }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="6" class="text-center p-6">No logistics reversals found for the selected period.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+    @case ('customers') {
+      <div>
+        <div class="flex justify-between items-center mb-2">
+          <h3 class="text-xl font-semibold">Customer Details Report</h3>
+          <button (click)="exportCustomerReport()" class="bg-blue-600 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-md hover:bg-blue-700"><i class="fas fa-file-csv mr-2"></i>Export</button>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-x-auto">
+          <table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
+            <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+              <tr>
+                <th class="px-6 py-3">Name</th>
+                <th class="px-6 py-3">Address</th>
+                <th class="px-6 py-3">Contact No</th>
+                <th class="px-6 py-3">State</th>
+                <th class="px-6 py-3">GSTIN</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for(customer of customerReport(); track customer.id) {
+                <tr class="border-b dark:border-gray-700">
+                  <td class="px-6 py-4 font-medium">{{ customer.name }}</td>
+                  <td class="px-6 py-4">{{ customer.address }}</td>
+                  <td class="px-6 py-4">{{ customer.contactNo }}</td>
+                  <td class="px-6 py-4">{{ customer.state }}</td>
+                  <td class="px-6 py-4">{{ customer.gstin }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="5" class="text-center p-6">No customers found.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+    @case ('suppliers') {
+      <div>
+        <div class="flex justify-between items-center mb-2">
+          <h3 class="text-xl font-semibold">Supplier Details Report</h3>
+          <button (click)="exportSupplierReport()" class="bg-blue-600 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-md hover:bg-blue-700"><i class="fas fa-file-csv mr-2"></i>Export</button>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-x-auto">
+          <table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
+            <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+              <tr>
+                <th class="px-6 py-3">Supplier Name</th>
+                <th class="px-6 py-3">Address</th>
+                <th class="px-6 py-3">Contact</th>
+                <th class="px-6 py-3">Email</th>
+                <th class="px-6 py-3">GST NO</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for(supplier of supplierReport(); track supplier.id) {
+                <tr class="border-b dark:border-gray-700">
+                  <td class="px-6 py-4 font-medium">{{ supplier.supplierName }}</td>
+                  <td class="px-6 py-4">{{ supplier.supplierAddress }}</td>
+                  <td class="px-6 py-4">{{ supplier.contactNo }}</td>
+                  <td class="px-6 py-4">{{ supplier.mailId }}</td>
+                  <td class="px-6 py-4">{{ supplier.gstNo }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="5" class="text-center p-6">No suppliers found.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+    @case ('stock') {
+      <div class="space-y-8">
+        <!-- Stock In Report -->
+        <div>
+          <div class="flex justify-between items-center mb-2">
+            <h3 class="text-xl font-semibold">Stock In Report</h3>
+            <button (click)="exportStockInReport()" class="bg-blue-600 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-md hover:bg-blue-700"><i class="fas fa-file-csv mr-2"></i>Export</button>
+          </div>
+          <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-x-auto">
+             <table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
+                <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                    <tr>
+                        <th class="px-6 py-3">Created Date</th>
+                        <th class="px-6 py-3">Invoice No</th>
+                        <th class="px-6 py-3">Material No</th>
+                        <th class="px-6 py-3">Product Name</th>
+                        <th class="px-6 py-3">Supplier</th>
+                        <th class="px-6 py-3">Quantity</th>
+                        <th class="px-6 py-3">Price</th>
+                        <th class="px-6 py-3">Created By</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for(item of stockInReport(); track item.id) {
+                        <tr class="border-b dark:border-gray-700">
+                            <td class="px-6 py-4">{{ item.createdDate | date:'short' }}</td>
+                            <td class="px-6 py-4">{{ item.invoiceNo }}</td>
+                            <td class="px-6 py-4 font-medium">{{ item.materialNo }}</td>
+                            <td class="px-6 py-4">{{ item.productName }}</td>
+                            <td class="px-6 py-4">{{ item.supplierName }}</td>
+                            <td class="px-6 py-4">{{ item.quantity }}</td>
+                            <td class="px-6 py-4">₹{{ item.price | number:'1.2-2' }}</td>
+                            <td class="px-6 py-4">{{ item.createdBy }}</td>
+                        </tr>
+                    } @empty {
+                        <tr><td colspan="8" class="text-center p-6">No stock-in records found for the selected period.</td></tr>
+                    }
+                </tbody>
+             </table>
+          </div>
+        </div>
+        <!-- Stock Deleted Report -->
+        <div>
+           <div class="flex justify-between items-center mb-2">
+            <h3 class="text-xl font-semibold">Stock In Deletion Log</h3>
+            <button (click)="exportStockDeletedReport()" class="bg-blue-600 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-md hover:bg-blue-700"><i class="fas fa-file-csv mr-2"></i>Export</button>
+          </div>
+          <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-x-auto">
+             <table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
+                <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                    <tr>
+                        <th class="px-6 py-3">Deleted Date</th>
+                        <th class="px-6 py-3">Invoice No</th>
+                        <th class="px-6 py-3">Material No</th>
+                        <th class="px-6 py-3">Product Name</th>
+                        <th class="px-6 py-3">Supplier</th>
+                        <th class="px-6 py-3">Quantity</th>
+                        <th class="px-6 py-3">Deleted By</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for(log of stockDeletedReport(); track log.item.id) {
+                        <tr class="border-b dark:border-gray-700">
+                            <td class="px-6 py-4">{{ log.deletedOn | date:'short' }}</td>
+                            <td class="px-6 py-4">{{ log.item.invoiceNo }}</td>
+                            <td class="px-6 py-4 font-medium">{{ log.item.materialNo }}</td>
+                            <td class="px-6 py-4">{{ log.item.productName }}</td>
+                            <td class="px-6 py-4">{{ log.item.supplierName }}</td>
+                            <td class="px-6 py-4">{{ log.item.quantity }}</td>
+                            <td class="px-6 py-4">{{ log.deletedBy }}</td>
+                        </tr>
+                    } @empty {
+                         <tr><td colspan="7" class="text-center p-6">No deleted stock records found for the selected period.</td></tr>
+                    }
+                </tbody>
+             </table>
+          </div>
+        </div>
+        <!-- Stock In Reversal Report -->
+        <div>
+           <div class="flex justify-between items-center mb-2">
+            <h3 class="text-xl font-semibold">Stock In Reversal Log</h3>
+            <button (click)="exportStockReversedReport()" class="bg-blue-600 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-md hover:bg-blue-700"><i class="fas fa-file-csv mr-2"></i>Export</button>
+          </div>
+          <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-x-auto">
+             <table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
+                <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                    <tr>
+                        <th class="px-6 py-3">Reversed Date</th>
+                        <th class="px-6 py-3">Invoice No</th>
+                        <th class="px-6 py-3">Material No</th>
+                        <th class="px-6 py-3">Product Name</th>
+                        <th class="px-6 py-3">Supplier</th>
+                        <th class="px-6 py-3">Quantity</th>
+                        <th class="px-6 py-3">Reversed By</th>
+                        <th class="px-6 py-3">Reason</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for(log of stockReversedReport(); track log.item.id) {
+                        <tr class="border-b dark:border-gray-700">
+                            <td class="px-6 py-4">{{ log.reversedOn | date:'short' }}</td>
+                            <td class="px-6 py-4">{{ log.item.invoiceNo }}</td>
+                            <td class="px-6 py-4 font-medium">{{ log.item.materialNo }}</td>
+                            <td class="px-6 py-4">{{ log.item.productName }}</td>
+                            <td class="px-6 py-4">{{ log.item.supplierName }}</td>
+                            <td class="px-6 py-4">{{ log.item.quantity }}</td>
+                            <td class="px-6 py-4">{{ log.reversedBy }}</td>
+                            <td class="px-6 py-4">{{ log.reason }}</td>
+                        </tr>
+                    } @empty {
+                         <tr><td colspan="8" class="text-center p-6">No reversed stock records found for the selected period.</td></tr>
+                    }
+                </tbody>
+             </table>
+          </div>
+        </div>
+        <!-- Category Deletion Report -->
+        <div>
+           <div class="flex justify-between items-center mb-2">
+            <h3 class="text-xl font-semibold">Category Deletion Log</h3>
+            <button (click)="exportCategoryDeletedReport()" class="bg-blue-600 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-md hover:bg-blue-700"><i class="fas fa-file-csv mr-2"></i>Export</button>
+          </div>
+          <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-x-auto">
+             <table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
+                <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                    <tr>
+                        <th class="px-6 py-3">Deleted Date</th>
+                        <th class="px-6 py-3">Material No</th>
+                        <th class="px-6 py-3">Product Name</th>
+                        <th class="px-6 py-3">Category</th>
+                        <th class="px-6 py-3">Deleted By</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for(log of stockCategoryDeletedReport(); track log.item.id) {
+                        <tr class="border-b dark:border-gray-700">
+                            <td class="px-6 py-4">{{ log.deletedOn | date:'short' }}</td>
+                            <td class="px-6 py-4 font-medium">{{ log.item.materialNo }}</td>
+                            <td class="px-6 py-4">{{ log.item.productName }}</td>
+                            <td class="px-6 py-4">{{ log.item.productCategory }}</td>
+                            <td class="px-6 py-4">{{ log.deletedBy }}</td>
+                        </tr>
+                    } @empty {
+                         <tr><td colspan="5" class="text-center p-6">No deleted category records found for the selected period.</td></tr>
+                    }
+                </tbody>
+             </table>
+          </div>
+        </div>
+        <!-- Supplier Deletion Report -->
+        <div>
+           <div class="flex justify-between items-center mb-2">
+            <h3 class="text-xl font-semibold">Supplier Deletion Log</h3>
+            <button (click)="exportSupplierDeletedReport()" class="bg-blue-600 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-md hover:bg-blue-700"><i class="fas fa-file-csv mr-2"></i>Export</button>
+          </div>
+          <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-x-auto">
+             <table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
+                <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                    <tr>
+                        <th class="px-6 py-3">Deleted Date</th>
+                        <th class="px-6 py-3">Supplier Name</th>
+                        <th class="px-6 py-3">Contact No</th>
+                        <th class="px-6 py-3">Deleted By</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for(log of stockSupplierDeletedReport(); track log.item.id) {
+                        <tr class="border-b dark:border-gray-700">
+                            <td class="px-6 py-4">{{ log.deletedOn | date:'short' }}</td>
+                            <td class="px-6 py-4 font-medium">{{ log.item.supplierName }}</td>
+                            <td class="px-6 py-4">{{ log.item.contactNo }}</td>
+                            <td class="px-6 py-4">{{ log.deletedBy }}</td>
+                        </tr>
+                    } @empty {
+                         <tr><td colspan="4" class="text-center p-6">No deleted supplier records found for the selected period.</td></tr>
+                    }
+                </tbody>
+             </table>
+          </div>
+        </div>
+      </div>
+    }
+    @case ('estimate') {
+      <div class="space-y-8">
+        <!-- Estimate Report -->
+        <div>
+          <div class="flex justify-between items-center mb-2">
+            <h3 class="text-xl font-semibold">Estimate Report</h3>
+            <button (click)="exportEstimateReport()" class="bg-blue-600 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-md hover:bg-blue-700"><i class="fas fa-file-csv mr-2"></i>Export</button>
+          </div>
+          <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-x-auto">
+            <table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
+               <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                    <tr>
+                        <th class="px-6 py-3">Created On</th>
+                        <th class="px-6 py-3">Estimate No</th>
+                        <th class="px-6 py-3">Customer</th>
+                        <th class="px-6 py-3">Grand Total</th>
+                        <th class="px-6 py-3">Status</th>
+                        <th class="px-6 py-3">Created By</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for(est of estimateReport(); track est.id) {
+                        <tr class="border-b dark:border-gray-700">
+                           <td class="px-6 py-4">{{ est.createdOn | date:'short' }}</td>
+                           <td class="px-6 py-4 font-medium">{{ est.id }}</td>
+                           <td class="px-6 py-4">{{ est.customer?.name ?? 'Walk-in' }}</td>
+                           <td class="px-6 py-4 font-semibold">₹{{ est.grandTotal | number:'1.2-2' }}</td>
+                           <td class="px-6 py-4">{{ est.status }}</td>
+                           <td class="px-6 py-4">{{ est.createdBy }}</td>
+                        </tr>
+                    } @empty {
+                        <tr><td colspan="6" class="text-center p-6">No estimates found for the selected period.</td></tr>
+                    }
+                </tbody>
+            </table>
+          </div>
+        </div>
+         <!-- Estimate Deleted Report -->
+        <div>
+          <div class="flex justify-between items-center mb-2">
+            <h3 class="text-xl font-semibold">Estimate Deleted Report</h3>
+            <button (click)="exportEstimateDeletedReport()" class="bg-blue-600 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-md hover:bg-blue-700"><i class="fas fa-file-csv mr-2"></i>Export</button>
+          </div>
+          <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-x-auto">
+            <table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
+               <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                    <tr>
+                        <th class="px-6 py-3">Deleted On</th>
+                        <th class="px-6 py-3">Estimate No</th>
+                        <th class="px-6 py-3">Customer</th>
+                        <th class="px-6 py-3">Grand Total</th>
+                        <th class="px-6 py-3">Deleted By</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for(log of estimateDeletedReport(); track log.item.id) {
+                        <tr class="border-b dark:border-gray-700">
+                           <td class="px-6 py-4">{{ log.deletedOn | date:'short' }}</td>
+                           <td class="px-6 py-4 font-medium">{{ log.item.id }}</td>
+                           <td class="px-6 py-4">{{ log.item.customer?.name ?? 'Walk-in' }}</td>
+                           <td class="px-6 py-4 font-semibold">₹{{ log.item.grandTotal | number:'1.2-2' }}</td>
+                           <td class="px-6 py-4">{{ log.deletedBy }}</td>
+                        </tr>
+                    } @empty {
+                        <tr><td colspan="5" class="text-center p-6">No deleted estimates found for the selected period.</td></tr>
+                    }
+                </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    }
+     @case ('gst') {
+      <div class="space-y-8">
+        <!-- GST Sales Summary -->
+         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            @let summary = gstReportSummary();
+            <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-md"><h4 class="text-sm text-gray-500">Total Invoices</h4><p class="text-2xl font-bold">{{ summary.count }}</p></div>
+            <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-md"><h4 class="text-sm text-gray-500">Total Sales</h4><p class="text-2xl font-bold">₹{{ summary.totalSales | number:'1.2-2' }}</p></div>
+            <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-md"><h4 class="text-sm text-gray-500">Total Taxable Value</h4><p class="text-2xl font-bold">₹{{ summary.totalTaxable | number:'1.2-2' }}</p></div>
+            <div class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-md"><h4 class="text-sm text-gray-500">Total GST Collected</h4><p class="text-2xl font-bold">₹{{ summary.totalGst | number:'1.2-2' }}</p></div>
+        </div>
+        <!-- GST Invoice Report -->
+        <div>
+          <div class="flex justify-between items-center mb-2">
+            <h3 class="text-xl font-semibold">GST Invoice Report</h3>
+            <button (click)="exportGstSalesReport()" class="bg-blue-600 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-md hover:bg-blue-700"><i class="fas fa-file-csv mr-2"></i>Export</button>
+          </div>
+          <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-x-auto">
+            <table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
+               <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                    <tr>
+                        <th class="px-6 py-3">Billed On</th>
+                        <th class="px-6 py-3">Invoice No</th>
+                        <th class="px-6 py-3">Customer</th>
+                        <th class="px-6 py-3">Taxable Value</th>
+                        <th class="px-6 py-3">Total GST</th>
+                        <th class="px-6 py-3">Grand Total</th>
+                        <th class="px-6 py-3">Billed By</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for(sale of gstSalesReport(); track sale.id) {
+                         <tr class="border-b dark:border-gray-700">
+                           <td class="px-6 py-4">{{ sale.billedOn | date:'short' }}</td>
+                           <td class="px-6 py-4 font-medium">{{ sale.id }}</td>
+                           <td class="px-6 py-4">{{ sale.customer?.name }}</td>
+                           <td class="px-6 py-4">₹{{ sale.taxableAmount | number:'1.2-2' }}</td>
+                           <td class="px-6 py-4">₹{{ sale.totalGst | number:'1.2-2' }}</td>
+                           <td class="px-6 py-4 font-semibold">₹{{ sale.grandTotal | number:'1.2-2' }}</td>
+                           <td class="px-6 py-4">{{ sale.billedBy }}</td>
+                        </tr>
+                    } @empty {
+                        <tr><td colspan="7" class="text-center p-6">No GST sales found for the selected period.</td></tr>
+                    }
+                </tbody>
+            </table>
+          </div>
+        </div>
+        <!-- GST Invoice Reversal Report -->
+        <div>
+          <div class="flex justify-between items-center mb-2">
+            <h3 class="text-xl font-semibold">GST Invoice Reversal Report</h3>
+             <button (click)="exportGstSalesReversedReport()" class="bg-blue-600 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-md hover:bg-blue-700"><i class="fas fa-file-csv mr-2"></i>Export</button>
+          </div>
+          <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-x-auto">
+            <table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
+               <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                    <tr>
+                        <th class="px-6 py-3">Reversed On</th>
+                        <th class="px-6 py-3">Invoice No</th>
+                        <th class="px-6 py-3">Customer</th>
+                        <th class="px-6 py-3">Grand Total</th>
+                        <th class="px-6 py-3">Reversed By</th>
+                        <th class="px-6 py-3">Reason</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for(log of gstSalesReversedReport(); track log.item.id) {
+                         <tr class="border-b dark:border-gray-700">
+                           <td class="px-6 py-4">{{ log.reversedOn | date:'short' }}</td>
+                           <td class="px-6 py-4 font-medium">{{ log.item.id }}</td>
+                           <td class="px-6 py-4">{{ log.item.customer?.name }}</td>
+                           <td class="px-6 py-4 font-semibold">₹{{ log.item.grandTotal | number:'1.2-2' }}</td>
+                           <td class="px-6 py-4">{{ log.reversedBy }}</td>
+                           <td class="px-6 py-4">{{ log.reason }}</td>
+                        </tr>
+                    } @empty {
+                        <tr><td colspan="6" class="text-center p-6">No GST reversals found for the selected period.</td></tr>
+                    }
+                </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    }
+    @case ('cycleCount') {
+       <div>
+        <div class="flex justify-between items-center mb-2">
+            <h3 class="text-xl font-semibold">Cycle Count History</h3>
+            <button (click)="exportCycleCountHistoryReport()" class="bg-blue-600 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-md hover:bg-blue-700"><i class="fas fa-file-csv mr-2"></i>Export</button>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-x-auto">
+            <table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
+               <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                    <tr>
+                        <th class="px-6 py-3">Date</th>
+                        <th class="px-6 py-3">User</th>
+                        <th class="px-6 py-3">Material No</th>
+                        <th class="px-6 py-3">Product Name</th>
+                        <th class="px-6 py-3">System Qty</th>
+                        <th class="px-6 py-3">Actual Qty</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for(item of cycleCountHistoryReport(); track item.id) {
+                         <tr class="border-b dark:border-gray-700">
+                           <td class="px-6 py-4">{{ item.date | date:'short' }}</td>
+                           <td class="px-6 py-4">{{ item.userFullName }}</td>
+                           <td class="px-6 py-4 font-medium">{{ item.materialNo }}</td>
+                           <td class="px-6 py-4">{{ item.productName }}</td>
+                           <td class="px-6 py-4">{{ item.systemQuantity }}</td>
+                           <td class="px-6 py-4">{{ item.actualQuantity }}</td>
+                        </tr>
+                    } @empty {
+                        <tr><td colspan="6" class="text-center p-6">No cycle count history found for the selected period.</td></tr>
+                    }
+                </tbody>
+            </table>
+          </div>
+       </div>
+    }
+  }
+</div>

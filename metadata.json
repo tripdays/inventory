@@ -1,0 +1,5 @@
+{
+  "name": "Inventory Management Pro",
+  "description": "A sleek and modern inventory management application to track products, stock levels, and value. Built with Angular and Tailwind CSS.",
+  "requestFramePermissions": []
+}
