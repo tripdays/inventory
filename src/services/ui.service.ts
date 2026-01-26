@@ -1,5 +1,6 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, signal, inject } from '@angular/core';
 import { Subject } from 'rxjs';
+import { BackHandlerService } from './back-handler.service';
 
 interface ConfirmationOptions {
   confirmButtonText: string;
@@ -31,6 +32,7 @@ const DANGER_OPTIONS: ConfirmationOptions = {
 export class UiService {
   confirmationState = signal<ConfirmationState | null>(null);
   private confirmationResult = new Subject<boolean>();
+  private backHandlerService = inject(BackHandlerService);
 
   confirm(
     title: string,
@@ -40,8 +42,17 @@ export class UiService {
     const finalOptions = { ...DEFAULT_OPTIONS, ...options };
     this.confirmationState.set({ title, message, options: finalOptions });
 
+    // The handler for the confirmation dialog.
+    const handler = () => {
+        this.resolveConfirmation(false); // Pressing back is like clicking "Cancel".
+        return true; // We handled it.
+    };
+    
+    this.backHandlerService.push(handler);
+
     return new Promise((resolve) => {
       this.confirmationResult.asObservable().subscribe((confirmed) => {
+        this.backHandlerService.remove(handler); // Always remove handler when dialog is resolved.
         resolve(confirmed);
       });
     });
@@ -52,6 +63,9 @@ export class UiService {
   }
 
   resolveConfirmation(confirmed: boolean): void {
+    if (!this.confirmationState()) {
+      return;
+    }
     this.confirmationState.set(null);
     this.confirmationResult.next(confirmed);
     this.confirmationResult.complete();

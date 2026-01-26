@@ -324,60 +324,63 @@
 
 <!-- Add New Stock Invoice Modal (Multi-Item) -->
 @if (showStockInvoiceModal()) {
-<div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex items-center justify-center">
-  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-6xl m-4 max-h-[90vh] flex flex-col">
-    <div class="flex justify-between items-center p-6 border-b dark:border-gray-700">
+<div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-6xl flex flex-col max-h-[90vh]">
+    <div class="flex justify-between items-center p-6 border-b dark:border-gray-700 flex-shrink-0">
       <h3 class="text-2xl font-bold text-gray-900 dark:text-white">Add New Stock Invoice</h3>
       <button (click)="closeModals()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"><i class="fas fa-times text-2xl"></i></button>
     </div>
-    <form [formGroup]="stockInvoiceForm" (ngSubmit)="saveStockInvoice()" class="flex-1 overflow-y-auto p-6">
-      <!-- Common Invoice Details -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <input formControlName="invoiceNo" placeholder="Invoice No" class="p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
-        <input formControlName="receivedDate" type="date" class="p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
-        <select formControlName="supplierName" class="p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
-            <option value="" disabled>Select Supplier</option>
-            @for(s of inwardService.suppliers(); track s.id) { <option [value]="s.supplierName">{{ s.supplierName }}</option> }
-        </select>
-      </div>
-      <!-- Items Form Array -->
-      <div formArrayName="items" class="space-y-4">
-        @for (itemGroup of stockInvoiceItems.controls; track itemGroup; let i = $index) {
-          <div [formGroupName]="i" class="grid grid-cols-12 gap-3 items-center p-3 bg-gray-50 dark:bg-gray-900/50 rounded-lg">
-            <div class="col-span-12 md:col-span-3">
-              <select formControlName="categoryId" class="w-full p-2.5 rounded-lg bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
-                <option [ngValue]="null" disabled>Select Product</option>
-                @for(c of inwardService.categories(); track c.id) { <option [value]="c.id">{{ c.productName }} ({{c.materialNo}})</option> }
-              </select>
+    <form [formGroup]="stockInvoiceForm" (ngSubmit)="saveStockInvoice()" class="flex-1 flex flex-col overflow-hidden">
+      <div class="p-6 overflow-y-auto">
+        <!-- Common Invoice Details -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+          <input formControlName="invoiceNo" placeholder="Invoice No" class="p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+          <input formControlName="receivedDate" type="date" class="p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+          <select formControlName="supplierName" class="p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+              <option value="" disabled>Select Supplier</option>
+              @for(s of inwardService.suppliers(); track s.id) { <option [value]="s.supplierName">{{ s.supplierName }}</option> }
+          </select>
+        </div>
+        <!-- Items Form Array -->
+        <div formArrayName="items" class="space-y-4">
+          @for (itemGroup of stockInvoiceItems.controls; track itemGroup; let i = $index) {
+            <div [formGroupName]="i" class="grid grid-cols-12 gap-3 items-center p-3 bg-gray-50 dark:bg-gray-900/50 rounded-lg">
+              <div class="col-span-12 md:col-span-3">
+                <select formControlName="categoryId" class="w-full p-2.5 rounded-lg bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+                  <option [ngValue]="null" disabled>Select Product</option>
+                  @for(c of inwardService.categories(); track c.id) { <option [value]="c.id">{{ c.productName }} ({{c.materialNo}})</option> }
+                </select>
+              </div>
+              <input formControlName="productName" class="col-span-6 md:col-span-2 p-2.5 rounded-lg bg-gray-200 dark:bg-gray-600" placeholder="Product Name" readonly>
+              <input formControlName="price" type="number" min="0" placeholder="Price" class="col-span-6 md:col-span-2 p-2.5 rounded-lg bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+              <input formControlName="quantity" type="number" min="1" placeholder="Quantity" class="col-span-6 md:col-span-2 p-2.5 rounded-lg bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+              <input formControlName="minStockThreshold" type="number" min="0" placeholder="Min. Stock" class="col-span-6 md:col-span-2 p-2.5 rounded-lg bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+              <div class="col-span-12 md:col-span-1 text-right">
+                <button type="button" (click)="removeStockItemFromInvoice(i)" class="text-red-500 hover:text-red-700"><i class="fas fa-trash"></i></button>
+              </div>
             </div>
-            <input formControlName="productName" class="col-span-6 md:col-span-2 p-2.5 rounded-lg bg-gray-200 dark:bg-gray-600" placeholder="Product Name" readonly>
-            <input formControlName="price" type="number" min="0" placeholder="Price" class="col-span-6 md:col-span-2 p-2.5 rounded-lg bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
-            <input formControlName="quantity" type="number" min="1" placeholder="Quantity" class="col-span-6 md:col-span-2 p-2.5 rounded-lg bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
-            <input formControlName="minStockThreshold" type="number" min="0" placeholder="Min. Stock" class="col-span-6 md:col-span-2 p-2.5 rounded-lg bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
-            <div class="col-span-12 md:col-span-1 text-right">
-              <button type="button" (click)="removeStockItemFromInvoice(i)" class="text-red-500 hover:text-red-700"><i class="fas fa-trash"></i></button>
-            </div>
-          </div>
-        }
+          }
+        </div>
+        <button type="button" (click)="addStockItemToInvoice()" class="mt-4 bg-gray-200 text-gray-700 font-bold py-2 px-4 rounded-lg hover:bg-gray-300 dark:bg-gray-600 dark:text-gray-200 w-full">
+          <i class="fas fa-plus mr-2"></i>Add Another Product
+        </button>
       </div>
-      <button type="button" (click)="addStockItemToInvoice()" class="mt-4 bg-gray-200 text-gray-700 font-bold py-2 px-4 rounded-lg hover:bg-gray-300 dark:bg-gray-600 dark:text-gray-200 w-full">
-        <i class="fas fa-plus mr-2"></i>Add Another Product
-      </button>
+      <div class="flex justify-end items-center p-6 border-t dark:border-gray-700 flex-shrink-0">
+        <button type="button" (click)="closeModals()" class="text-gray-700 bg-white hover:bg-gray-100 border border-gray-200 font-medium px-5 py-2.5 rounded-lg mr-3 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-500 dark:hover:text-white dark:hover:bg-gray-600">Cancel</button>
+        <button type="submit" [disabled]="stockInvoiceForm.invalid" class="text-white bg-blue-600 hover:bg-blue-700 font-medium rounded-lg px-5 py-2.5 disabled:bg-blue-400">Save Invoice</button>
+      </div>
     </form>
-    <div class="flex justify-end items-center mt-auto p-6 border-t dark:border-gray-700">
-      <button type="button" (click)="closeModals()" class="mr-3">Cancel</button>
-      <button type="button" (click)="saveStockInvoice()" [disabled]="stockInvoiceForm.invalid" class="text-white bg-blue-600 hover:bg-blue-700 font-medium rounded-lg px-5 py-2.5 disabled:bg-blue-400">Save Invoice</button>
-    </div>
   </div>
 </div>
 }
 
 <!-- Edit Stock Item Modal -->
 @if (showEditStockModal() && selectedStockItem(); as item) {
-<div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex items-center justify-center">
-  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-lg m-4">
-    <div class="p-6 border-b dark:border-gray-700 flex justify-between items-center"><h3 class="text-xl font-bold">Edit Stock Item</h3><button (click)="closeModals()"><i class="fas fa-times"></i></button></div>
-    <form [formGroup]="editStockForm" (ngSubmit)="saveEditedStock()" class="p-6 space-y-4">
+<div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-lg flex flex-col max-h-[90vh]">
+    <div class="p-6 border-b dark:border-gray-700 flex justify-between items-center flex-shrink-0"><h3 class="text-xl font-bold">Edit Stock Item</h3><button (click)="closeModals()"><i class="fas fa-times"></i></button></div>
+    <form [formGroup]="editStockForm" (ngSubmit)="saveEditedStock()" class="flex-1 flex flex-col overflow-hidden">
+      <div class="p-6 space-y-4 overflow-y-auto">
         <input formControlName="productName" class="w-full p-2.5 rounded-lg bg-gray-200 dark:bg-gray-600" readonly>
         <input formControlName="invoiceNo" placeholder="Invoice No" class="w-full p-2.5 rounded-lg bg-gray-200 dark:bg-gray-600" readonly>
         <input formControlName="receivedDate" type="date" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
@@ -388,7 +391,11 @@
         <input formControlName="price" type="number" min="0" placeholder="Price" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
         <input formControlName="quantity" type="number" min="1" placeholder="Quantity" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
         <input formControlName="minStockThreshold" type="number" min="0" placeholder="Min. Stock" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
-        <div class="flex justify-end pt-4"><button type="submit" [disabled]="editStockForm.invalid" class="text-white bg-blue-600 hover:bg-blue-700 font-medium rounded-lg px-5 py-2.5 disabled:bg-blue-400">Save Changes</button></div>
+      </div>
+      <div class="flex justify-end p-6 border-t dark:border-gray-700 flex-shrink-0">
+        <button type="button" (click)="closeModals()" class="text-gray-700 bg-white hover:bg-gray-100 border border-gray-200 font-medium px-5 py-2.5 rounded-lg mr-3 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-500 dark:hover:text-white dark:hover:bg-gray-600">Cancel</button>
+        <button type="submit" [disabled]="editStockForm.invalid" class="text-white bg-blue-600 hover:bg-blue-700 font-medium rounded-lg px-5 py-2.5 disabled:bg-blue-400">Save Changes</button>
+      </div>
     </form>
   </div>
 </div>
@@ -396,66 +403,73 @@
 
 <!-- Add Existing Stock Invoice Modal (Multi-Item) -->
 @if (showAddExistingStockModal()) {
-<div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex items-center justify-center">
-  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-5xl m-4 max-h-[90vh] flex flex-col">
-    <div class="p-6 border-b dark:border-gray-700 flex justify-between items-center"><h3 class="text-2xl font-bold">Add New Batches for Existing Stock</h3><button (click)="closeModals()"><i class="fas fa-times"></i></button></div>
-    <form [formGroup]="addExistingStockInvoiceForm" (ngSubmit)="saveExistingStockInvoice()" class="flex-1 overflow-y-auto p-6">
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <input formControlName="invoiceNo" placeholder="Invoice No" class="p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
-        <input formControlName="receivedDate" type="date" class="p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
-        <select formControlName="supplierName" class="p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
-          <option value="" disabled>Select Supplier</option>
-          @for(s of inwardService.suppliers(); track s.id) { <option [value]="s.supplierName">{{ s.supplierName }}</option> }
-        </select>
-      </div>
-      <div formArrayName="items" class="space-y-4">
-        @for (itemGroup of existingStockInvoiceItems.controls; track itemGroup; let i = $index) {
-          <div [formGroupName]="i" class="grid grid-cols-12 gap-3 items-center p-3 bg-gray-50 dark:bg-gray-900/50 rounded-lg">
-            <div class="col-span-12 md:col-span-3">
-              <input formControlName="materialNo" list="material-nos" placeholder="Material No" class="w-full p-2.5 rounded-lg bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
-            </div>
-            <input formControlName="productName" class="col-span-6 md:col-span-3 p-2.5 rounded-lg bg-gray-200 dark:bg-gray-600" placeholder="Product Name" readonly>
-            <input formControlName="price" type="number" min="0" placeholder="Price" class="col-span-6 md:col-span-2 p-2.5 rounded-lg bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
-            <input formControlName="quantityToAdd" type="number" min="1" placeholder="Quantity" class="col-span-6 md:col-span-2 p-2.5 rounded-lg bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
-            <input formControlName="minStockThreshold" type="number" min="0" placeholder="Min. Stock" class="col-span-6 md:col-span-1 p-2.5 rounded-lg bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
-            <div class="col-span-12 md:col-span-1 text-right">
-              <button type="button" (click)="removeExistingStockItemFromInvoice(i)" class="text-red-500 hover:text-red-700"><i class="fas fa-trash"></i></button>
-            </div>
-            @if(itemGroup.get('isDuplicate')?.value) {
-              <div class="col-span-12 p-2 text-xs text-yellow-700 bg-yellow-100 rounded-lg dark:bg-yellow-900/50 dark:text-yellow-300" role="alert">
-                A batch with this Material No, Supplier, and Price already exists.
+<div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-5xl flex flex-col max-h-[90vh]">
+    <div class="p-6 border-b dark:border-gray-700 flex justify-between items-center flex-shrink-0"><h3 class="text-2xl font-bold">Add New Batches for Existing Stock</h3><button (click)="closeModals()"><i class="fas fa-times"></i></button></div>
+    <form [formGroup]="addExistingStockInvoiceForm" (ngSubmit)="saveExistingStockInvoice()" class="flex-1 flex flex-col overflow-hidden">
+      <div class="p-6 overflow-y-auto">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+          <input formControlName="invoiceNo" placeholder="Invoice No" class="p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+          <input formControlName="receivedDate" type="date" class="p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+          <select formControlName="supplierName" class="p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+            <option value="" disabled>Select Supplier</option>
+            @for(s of inwardService.suppliers(); track s.id) { <option [value]="s.supplierName">{{ s.supplierName }}</option> }
+          </select>
+        </div>
+        <div formArrayName="items" class="space-y-4">
+          @for (itemGroup of existingStockInvoiceItems.controls; track itemGroup; let i = $index) {
+            <div [formGroupName]="i" class="grid grid-cols-12 gap-3 items-center p-3 bg-gray-50 dark:bg-gray-900/50 rounded-lg">
+              <div class="col-span-12 md:col-span-3">
+                <input formControlName="materialNo" list="material-nos" placeholder="Material No" class="w-full p-2.5 rounded-lg bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
               </div>
-            }
-          </div>
-        }
+              <input formControlName="productName" class="col-span-6 md:col-span-3 p-2.5 rounded-lg bg-gray-200 dark:bg-gray-600" placeholder="Product Name" readonly>
+              <input formControlName="price" type="number" min="0" placeholder="Price" class="col-span-6 md:col-span-2 p-2.5 rounded-lg bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+              <input formControlName="quantityToAdd" type="number" min="1" placeholder="Quantity" class="col-span-6 md:col-span-2 p-2.5 rounded-lg bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+              <input formControlName="minStockThreshold" type="number" min="0" placeholder="Min. Stock" class="col-span-6 md:col-span-1 p-2.5 rounded-lg bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+              <div class="col-span-12 md:col-span-1 text-right">
+                <button type="button" (click)="removeExistingStockItemFromInvoice(i)" class="text-red-500 hover:text-red-700"><i class="fas fa-trash"></i></button>
+              </div>
+              @if(itemGroup.get('isDuplicate')?.value) {
+                <div class="col-span-12 p-2 text-xs text-yellow-700 bg-yellow-100 rounded-lg dark:bg-yellow-900/50 dark:text-yellow-300" role="alert">
+                  A batch with this Material No, Supplier, and Price already exists.
+                </div>
+              }
+            </div>
+          }
+        </div>
+        <datalist id="material-nos">
+          @for(item of inwardService.stockItems(); track item.id) { <option [value]="item.materialNo">{{item.productName}}</option> }
+        </datalist>
+        <button type="button" (click)="addExistingStockItemToInvoice()" class="mt-4 bg-gray-200 text-gray-700 font-bold py-2 px-4 rounded-lg hover:bg-gray-300 dark:bg-gray-600 dark:text-gray-200 w-full">
+          <i class="fas fa-plus mr-2"></i>Add Another Product
+        </button>
       </div>
-      <datalist id="material-nos">
-        @for(item of inwardService.stockItems(); track item.id) { <option [value]="item.materialNo">{{item.productName}}</option> }
-      </datalist>
-      <button type="button" (click)="addExistingStockItemToInvoice()" class="mt-4 bg-gray-200 text-gray-700 font-bold py-2 px-4 rounded-lg hover:bg-gray-300 dark:bg-gray-600 dark:text-gray-200 w-full">
-        <i class="fas fa-plus mr-2"></i>Add Another Product
-      </button>
+      <div class="flex justify-end items-center p-6 border-t dark:border-gray-700 flex-shrink-0">
+        <button type="button" (click)="closeModals()" class="text-gray-700 bg-white hover:bg-gray-100 border border-gray-200 font-medium px-5 py-2.5 rounded-lg mr-3 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-500 dark:hover:text-white dark:hover:bg-gray-600">Cancel</button>
+        <button type="submit" [disabled]="addExistingStockInvoiceForm.invalid" class="text-white bg-green-600 hover:bg-green-700 font-medium rounded-lg px-5 py-2.5 disabled:bg-green-400">Save Invoice</button>
+      </div>
     </form>
-    <div class="flex justify-end items-center mt-auto p-6 border-t dark:border-gray-700">
-      <button type="button" (click)="closeModals()" class="mr-3">Cancel</button>
-      <button type="button" (click)="saveExistingStockInvoice()" [disabled]="addExistingStockInvoiceForm.invalid" class="text-white bg-green-600 hover:bg-green-700 font-medium rounded-lg px-5 py-2.5 disabled:bg-green-400">Save Invoice</button>
-    </div>
   </div>
 </div>
 }
 
 <!-- Category Modal -->
 @if (showCategoryModal()) {
-<div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex items-center justify-center">
-  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-lg m-4">
-     <div class="p-6 border-b dark:border-gray-700 flex justify-between items-center"><h3 class="text-xl font-bold">{{ isEditingCategory() ? 'Edit' : 'Add New' }} Category</h3><button (click)="closeModals()"><i class="fas fa-times"></i></button></div>
-     <form [formGroup]="categoryForm" (ngSubmit)="saveCategory()" class="p-6 space-y-4">
-        <input formControlName="productCategory" placeholder="Product Category (e.g., Sofa, Chair)" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
-        <input formControlName="productName" placeholder="Product Name" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
-        <input formControlName="productModel" placeholder="Product Model" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
-        <input formControlName="size" placeholder="Size" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
-        <input formControlName="seater" placeholder="Seater" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
-        <div class="flex justify-end pt-4"><button type="submit" [disabled]="categoryForm.invalid" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-blue-700">Save Category</button></div>
+<div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-lg flex flex-col max-h-[90vh]">
+     <div class="p-6 border-b dark:border-gray-700 flex justify-between items-center flex-shrink-0"><h3 class="text-xl font-bold">{{ isEditingCategory() ? 'Edit' : 'Add New' }} Category</h3><button (click)="closeModals()"><i class="fas fa-times"></i></button></div>
+     <form [formGroup]="categoryForm" (ngSubmit)="saveCategory()" class="flex-1 flex flex-col overflow-hidden">
+        <div class="p-6 space-y-4 overflow-y-auto">
+          <input formControlName="productCategory" placeholder="Product Category (e.g., Sofa, Chair)" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+          <input formControlName="productName" placeholder="Product Name" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+          <input formControlName="productModel" placeholder="Product Model" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+          <input formControlName="size" placeholder="Size" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+          <input formControlName="seater" placeholder="Seater" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+        </div>
+        <div class="flex justify-end p-6 border-t dark:border-gray-700 flex-shrink-0">
+          <button type="button" (click)="closeModals()" class="text-gray-700 bg-white hover:bg-gray-100 border border-gray-200 font-medium px-5 py-2.5 rounded-lg mr-3 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-500 dark:hover:text-white dark:hover:bg-gray-600">Cancel</button>
+          <button type="submit" [disabled]="categoryForm.invalid" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-blue-700">Save Category</button>
+        </div>
      </form>
   </div>
 </div>
@@ -463,17 +477,22 @@
 
 <!-- Supplier Modal -->
 @if (showSupplierModal()) {
-<div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex items-center justify-center">
-  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-lg m-4">
-     <div class="p-6 border-b dark:border-gray-700 flex justify-between items-center"><h3 class="text-xl font-bold">{{ isEditingSupplier() ? 'Edit' : 'Add New' }} Supplier</h3><button (click)="closeModals()"><i class="fas fa-times"></i></button></div>
-     <form [formGroup]="supplierForm" (ngSubmit)="saveSupplier()" class="p-6 space-y-4">
-        <input formControlName="supplierName" placeholder="Supplier Name" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
-        <input formControlName="supplierAddress" placeholder="Address" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
-        <input formControlName="contactNo" placeholder="Contact No" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
-        <input formControlName="mailId" type="email" placeholder="Email ID" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
-        <input formControlName="gstNo" placeholder="GST NO (Optional)" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
-        <input formControlName="agentNo" placeholder="Agent No (Optional)" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
-        <div class="flex justify-end pt-4"><button type="submit" [disabled]="supplierForm.invalid" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-blue-700">Save Supplier</button></div>
+<div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-lg flex flex-col max-h-[90vh]">
+     <div class="p-6 border-b dark:border-gray-700 flex justify-between items-center flex-shrink-0"><h3 class="text-xl font-bold">{{ isEditingSupplier() ? 'Edit' : 'Add New' }} Supplier</h3><button (click)="closeModals()"><i class="fas fa-times"></i></button></div>
+     <form [formGroup]="supplierForm" (ngSubmit)="saveSupplier()" class="flex-1 flex flex-col overflow-hidden">
+        <div class="p-6 space-y-4 overflow-y-auto">
+          <input formControlName="supplierName" placeholder="Supplier Name" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+          <input formControlName="supplierAddress" placeholder="Address" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+          <input formControlName="contactNo" placeholder="Contact No" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+          <input formControlName="mailId" type="email" placeholder="Email ID" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+          <input formControlName="gstNo" placeholder="GST NO (Optional)" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+          <input formControlName="agentNo" placeholder="Agent No (Optional)" class="w-full p-2.5 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600">
+        </div>
+        <div class="flex justify-end p-6 border-t dark:border-gray-700 flex-shrink-0">
+          <button type="button" (click)="closeModals()" class="text-gray-700 bg-white hover:bg-gray-100 border border-gray-200 font-medium px-5 py-2.5 rounded-lg mr-3 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-500 dark:hover:text-white dark:hover:bg-gray-600">Cancel</button>
+          <button type="submit" [disabled]="supplierForm.invalid" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-blue-700">Save Supplier</button>
+        </div>
      </form>
   </div>
 </div>

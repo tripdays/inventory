@@ -3,7 +3,8 @@ import { CommonModule } from '@angular/common';
 
 import { AuthService } from './services/auth.service';
 import { ThemeService } from './services/theme.service';
-import { UiService } from './services/ui.service'; // Import UiService
+import { UiService } from './services/ui.service';
+import { BackHandlerService } from './services/back-handler.service';
 import { LoginComponent } from './components/login/login.component';
 import { SignupComponent } from './components/signup/signup.component';
 import { SidebarComponent } from './components/sidebar/sidebar.component';
@@ -44,7 +45,8 @@ import { NotificationHostComponent } from './components/notification-host/notifi
 })
 export class AppComponent {
   authService = inject(AuthService);
-  uiService = inject(UiService); // Inject UiService
+  uiService = inject(UiService);
+  backHandlerService = inject(BackHandlerService);
   // Initialize ThemeService at the root
   private themeService = inject(ThemeService);
   
@@ -99,11 +101,18 @@ export class AppComponent {
     this.currentView.set(view);
   }
 
-  handleBack() {
-    if (this.viewHistory().length > 1) {
-      const newHistory = this.viewHistory().slice(0, -1);
-      this.viewHistory.set(newHistory);
-      this.currentView.set(newHistory[newHistory.length - 1]);
+  // Fix: `handleBack` is now async to accommodate the change in BackHandlerService which can now have async handlers.
+  async handleBack() {
+    // First, try to let a component handle the back action (e.g., close a modal).
+    const handledByComponent = await this.backHandlerService.handleBack();
+
+    // If not handled by a component's modal, perform default navigation.
+    if (!handledByComponent) {
+      if (this.viewHistory().length > 1) {
+        const newHistory = this.viewHistory().slice(0, -1);
+        this.viewHistory.set(newHistory);
+        this.currentView.set(newHistory[newHistory.length - 1]);
+      }
     }
   }
 

@@ -79,7 +79,7 @@
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       @for (role of roles(); track role.name) {
       <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6 flex flex-col">
-        <div class="flex justify-between items-start mb-4">
+        <div class="flex justify-between items-start mb-4 flex-shrink-0">
           <h3 class="text-lg font-bold text-gray-900 dark:text-white">{{ role.name }}</h3>
           @if(role.isDeletable) {
           <div>
@@ -93,7 +93,7 @@
           }
         </div>
         
-        <div class="border-t border-gray-200 dark:border-gray-700 pt-4 mt-auto">
+        <div class="border-t border-gray-200 dark:border-gray-700 pt-4 flex-1 overflow-y-auto min-h-0">
             <h4 class="font-semibold text-sm mb-3 text-gray-600 dark:text-gray-300">Permissions</h4>
             <div class="space-y-6">
                 <!-- Core Operations -->
@@ -248,16 +248,16 @@
 
 <!-- Add/Edit User Modal -->
 @if (showUserModal()) {
-<div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex items-center justify-center">
-  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-lg m-4">
-    <div class="flex justify-between items-center p-6 border-b border-gray-200 dark:border-gray-700">
+<div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-lg flex flex-col max-h-[90vh]">
+    <div class="flex justify-between items-center p-6 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
       <h3 class="text-2xl font-bold text-gray-900 dark:text-white">{{ isEditingUser() ? 'Edit User' : 'Add New User' }}</h3>
       <button (click)="closeUserModal()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
         <i class="fas fa-times text-2xl"></i>
       </button>
     </div>
-    <form [formGroup]="userForm" (ngSubmit)="onUserSubmit()" class="p-6">
-        <div class="space-y-4">
+    <form [formGroup]="userForm" (ngSubmit)="onUserSubmit()" class="flex-1 flex flex-col overflow-hidden">
+        <div class="p-6 space-y-4 overflow-y-auto">
             <div>
                 <label for="fullName" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Full Name</label>
                 <input type="text" formControlName="fullName" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
@@ -306,7 +306,7 @@
               </div>
             }
         </div>
-        <div class="flex justify-end items-center p-6 border-t border-gray-200 dark:border-gray-700 mt-6 -mx-6 -mb-6">
+        <div class="flex justify-end items-center p-6 border-t border-gray-200 dark:border-gray-700 flex-shrink-0">
             <button type="button" (click)="closeUserModal()" class="text-gray-700 bg-white hover:bg-gray-100 border border-gray-200 text-sm font-medium px-5 py-2.5 rounded-lg mr-3 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-500 dark:hover:text-white dark:hover:bg-gray-600">Cancel</button>
             <button type="submit" [disabled]="userForm.invalid" class="text-white bg-blue-600 hover:bg-blue-700 font-medium rounded-lg text-sm px-5 py-2.5 disabled:bg-blue-400">Save</button>
         </div>
@@ -317,20 +317,20 @@
 
 <!-- Add/Edit Role Modal -->
 @if (showRoleModal()) {
-<div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex items-center justify-center">
-  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-lg m-4">
-    <div class="flex justify-between items-center p-6 border-b border-gray-200 dark:border-gray-700">
+<div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-lg flex flex-col max-h-[90vh]">
+    <div class="flex justify-between items-center p-6 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
       <h3 class="text-2xl font-bold text-gray-900 dark:text-white">{{ isEditingRole() ? 'Edit Role' : 'Create New Role' }}</h3>
       <button (click)="closeRoleModal()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
         <i class="fas fa-times text-2xl"></i>
       </button>
     </div>
-    <form [formGroup]="roleForm" (ngSubmit)="onRoleSubmit()" class="p-6">
-        <div>
+    <form [formGroup]="roleForm" (ngSubmit)="onRoleSubmit()" class="flex-1 flex flex-col overflow-hidden">
+        <div class="p-6 overflow-y-auto">
             <label for="roleName" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Role Name</label>
             <input type="text" id="roleName" formControlName="name" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
         </div>
-        <div class="flex justify-end items-center p-6 border-t border-gray-200 dark:border-gray-700 mt-6 -mx-6 -mb-6">
+        <div class="flex justify-end items-center p-6 border-t border-gray-200 dark:border-gray-700 flex-shrink-0">
             <button type="button" (click)="closeRoleModal()" class="text-gray-700 bg-white hover:bg-gray-100 border border-gray-200 text-sm font-medium px-5 py-2.5 rounded-lg mr-3 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-500 dark:hover:text-white dark:hover:bg-gray-600">Cancel</button>
             <button type="submit" [disabled]="roleForm.invalid" class="text-white bg-blue-600 hover:bg-blue-700 font-medium rounded-lg text-sm px-5 py-2.5 disabled:bg-blue-400">Save</button>
         </div>

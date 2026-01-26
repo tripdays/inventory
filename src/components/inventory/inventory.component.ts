@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal, effect, ElementRef, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal, effect, ElementRef, viewChild, OnDestroy } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormArray, FormControl } from '@angular/forms';
 import { InwardService } from '../../services/inward.service';
@@ -6,6 +6,8 @@ import { AuthService } from '../../services/auth.service';
 import { ExportService } from '../../services/export.service';
 import { CycleCountHistory, CycleCountItem, Remark, InventorySubmenu } from '../../models/inventory.model';
 import { StockItem } from '../../models/inward.model';
+import { UiService } from '../../services/ui.service';
+import { BackHandlerService, BackHandler } from '../../services/back-handler.service';
 
 @Component({
   selector: 'app-inventory',
@@ -14,11 +16,13 @@ import { StockItem } from '../../models/inward.model';
   templateUrl: './inventory.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class InventoryComponent {
+export class InventoryComponent implements OnDestroy {
   inwardService = inject(InwardService);
   authService = inject(AuthService);
   private exportService = inject(ExportService);
   private fb = inject(FormBuilder);
+  private uiService = inject(UiService);
+  private backHandlerService = inject(BackHandlerService);
 
   activeTab = signal<InventorySubmenu>('details');
   activeReportTab = signal<'overall' | 'cycleHistory'>('overall');
@@ -27,6 +31,8 @@ export class InventoryComponent {
   cycleCountItems = signal<CycleCountItem[]>([]);
   scanInput = signal<string>('');
   currentDate = new Date();
+  
+  private componentBackHandler!: BackHandler;
   
   // A reference to the input field for a scanned item to focus it
   private allActualQuantityInputs: ElementRef<HTMLInputElement>[] = [];
@@ -41,6 +47,35 @@ export class InventoryComponent {
         this.inwardService.stockItems(); // dependency
         this.resetCycleCount();
     });
+    
+    this.setupComponentBackHandler();
+  }
+
+  ngOnDestroy(): void {
+    this.backHandlerService.remove(this.componentBackHandler);
+  }
+
+  private setupComponentBackHandler() {
+    this.componentBackHandler = async () => {
+      const hasUnsavedCount = this.cycleCountItems().some(item => item.actualQuantity !== null);
+
+      if (this.activeTab() === 'cycleCount' && hasUnsavedCount) {
+        const confirmed = await this.uiService.confirm(
+          'Discard Count?',
+          'You have an in-progress cycle count. Are you sure you want to go back and discard it?',
+          { confirmButtonText: 'Discard', confirmButtonClass: 'bg-red-600 hover:bg-red-700' }
+        );
+
+        if (confirmed) {
+          this.resetCycleCount();
+          return false; // Allow back navigation
+        } else {
+          return true; // Prevent back navigation
+        }
+      }
+      return false; // No unsaved work
+    };
+    this.backHandlerService.push(this.componentBackHandler);
   }
 
   private initializeActiveTab() {

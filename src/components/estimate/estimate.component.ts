@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal, computed, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal, computed, output, OnDestroy, effect, WritableSignal } from '@angular/core';
 import { CommonModule, DatePipe, formatNumber } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { AuthService } from '../../services/auth.service';
@@ -10,6 +10,8 @@ import { Estimate, EstimateItem, PaymentMethod } from '../../models/estimate.mod
 import { StockItem } from '../../models/inward.model';
 import { Customer } from '../../models/customer.model';
 import { NotificationService } from '../../services/notification.service';
+import { BackHandlerService, BackHandler } from '../../services/back-handler.service';
+import { UiService } from '../../services/ui.service';
 
 @Component({
   selector: 'app-estimate',
@@ -18,15 +20,16 @@ import { NotificationService } from '../../services/notification.service';
   templateUrl: './estimate.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class EstimateComponent {
+export class EstimateComponent implements OnDestroy {
   authService = inject(AuthService);
   inwardService = inject(InwardService);
   estimateService = inject(EstimateService);
   customerService = inject(CustomerService);
   notificationService = inject(NotificationService);
   exportService = inject(ExportService);
-  // Fix: Explicitly type the injected FormBuilder to resolve a type inference issue.
+  private backHandlerService = inject(BackHandlerService);
   private fb: FormBuilder = inject(FormBuilder);
+  private uiService = inject(UiService);
 
   navigateToGst = output<void>();
 
@@ -52,6 +55,10 @@ export class EstimateComponent {
   isEditingCustomer = signal(false);
   selectedCustomerForEdit = signal<Customer | null>(null);
 
+  // Fix: Use WritableSignal<boolean> as the type for the map key instead of `signal<boolean>`.
+  private modalHandlers = new Map<WritableSignal<boolean>, BackHandler>();
+  private componentBackHandler!: BackHandler;
+
   // Report Filters
   estimateStatuses: Estimate['status'][] = ['Draft', 'Pending Billing', 'Billed'];
   filterForm = this.fb.group({
@@ -75,6 +82,61 @@ export class EstimateComponent {
       advanceAmount: [0, [Validators.required, Validators.min(0)]],
       advancePaymentMethod: ['Cash' as PaymentMethod, Validators.required]
   });
+
+  constructor() {
+    this.setupModalBackHandlers();
+    this.setupComponentBackHandler();
+  }
+
+  ngOnDestroy(): void {
+    this.modalHandlers.forEach(handler => this.backHandlerService.remove(handler));
+    this.backHandlerService.remove(this.componentBackHandler);
+  }
+
+  private setupModalBackHandlers() {
+    this.createModalHandler(this.showAdvancePaymentModal, () => this.closeAdvancePaymentModal());
+    this.createModalHandler(this.showCustomerModal, () => this.closeCustomerModal());
+  }
+
+  // Fix: Use WritableSignal<boolean> as the type for the modalSignal parameter.
+  private createModalHandler(modalSignal: WritableSignal<boolean>, closeFn: () => void) {
+    const handler: BackHandler = () => {
+      if (modalSignal()) {
+        closeFn();
+        return true;
+      }
+      return false;
+    };
+    this.modalHandlers.set(modalSignal, handler);
+    effect(() => {
+      if (modalSignal()) {
+        this.backHandlerService.push(handler);
+      } else {
+        this.backHandlerService.remove(handler);
+      }
+    });
+  }
+  
+  private setupComponentBackHandler() {
+    this.componentBackHandler = async () => {
+      if (this.activeTab() === 'create' && this.currentEstimateItems().length > 0) {
+        const confirmed = await this.uiService.confirm(
+          'Discard Changes?',
+          'You have unsaved items in the current estimate. Are you sure you want to go back and discard them?',
+          { confirmButtonText: 'Discard', confirmButtonClass: 'bg-red-600 hover:bg-red-700' }
+        );
+
+        if (confirmed) {
+          this.resetEstimate();
+          return false; // Allow default back navigation
+        } else {
+          return true; // Prevent back navigation
+        }
+      }
+      return false; // No unsaved work, allow default back navigation
+    };
+    this.backHandlerService.push(this.componentBackHandler);
+  }
 
   indianStates = ['Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal', 'Andaman and Nicobar Islands', 'Chandigarh', 'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Jammu and Kashmir', 'Ladakh', 'Lakshadweep', 'Puducherry'];
 

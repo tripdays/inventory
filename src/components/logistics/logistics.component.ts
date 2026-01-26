@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, inject, signal, computed } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal, computed, OnDestroy, effect, WritableSignal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { EstimateService } from '../../services/estimate.service';
 import { AuthService } from '../../services/auth.service';
 import { Estimate, DeliveryStatus } from '../../models/estimate.model';
 import { NotificationService } from '../../services/notification.service';
 import { GstSalesService } from '../../services/gst-sales.service';
+import { BackHandlerService, BackHandler } from '../../services/back-handler.service';
 
 @Component({
   selector: 'app-logistics',
@@ -13,11 +14,12 @@ import { GstSalesService } from '../../services/gst-sales.service';
   templateUrl: './logistics.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class LogisticsComponent {
+export class LogisticsComponent implements OnDestroy {
   estimateService = inject(EstimateService);
   authService = inject(AuthService);
   notificationService = inject(NotificationService);
   gstSalesService = inject(GstSalesService);
+  private backHandlerService = inject(BackHandlerService);
 
   activeTab = signal<'pending' | 'completed'>('pending');
   showChallanModal = signal(false);
@@ -29,7 +31,42 @@ export class LogisticsComponent {
   deliveryToReverse = signal<(Estimate & { invoiceId?: string}) | null>(null);
   reversalReason = signal('');
 
+  // Fix: Use WritableSignal<boolean> as the type for the map key instead of `signal<boolean>`.
+  private modalHandlers = new Map<WritableSignal<boolean>, BackHandler>();
+
   allStatuses: DeliveryStatus[] = ['Pending', 'Out for Delivery', 'Delivered', 'Cancelled'];
+
+  constructor() {
+    this.setupModalBackHandlers();
+  }
+
+  ngOnDestroy(): void {
+    this.modalHandlers.forEach(handler => this.backHandlerService.remove(handler));
+  }
+
+  private setupModalBackHandlers() {
+    this.createModalHandler(this.showChallanModal, () => this.closeChallanModal());
+    this.createModalHandler(this.showReverseModal, () => this.closeReverseModal());
+  }
+
+  // Fix: Use WritableSignal<boolean> as the type for the modalSignal parameter.
+  private createModalHandler(modalSignal: WritableSignal<boolean>, closeFn: () => void) {
+    const handler: BackHandler = () => {
+      if (modalSignal()) {
+        closeFn();
+        return true;
+      }
+      return false;
+    };
+    this.modalHandlers.set(modalSignal, handler);
+    effect(() => {
+      if (modalSignal()) {
+        this.backHandlerService.push(handler);
+      } else {
+        this.backHandlerService.remove(handler);
+      }
+    });
+  }
 
   private deliveries = computed(() => {
     const estimates = this.estimateService.estimates().filter(e => e.finalizedOn);

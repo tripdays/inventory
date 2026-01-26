@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal, computed, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal, computed, output, OnDestroy, effect, WritableSignal } from '@angular/core';
 import { CommonModule, DatePipe, formatCurrency, formatNumber } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
 import { AuthService } from '../../services/auth.service';
@@ -6,6 +6,7 @@ import { EstimateService } from '../../services/estimate.service';
 import { GstSalesService } from '../../services/gst-sales.service';
 import { Estimate, EstimateItem, PaymentMethod } from '../../models/estimate.model';
 import { GstSale } from '../../models/gst-sale.model';
+import { BackHandlerService, BackHandler } from '../../services/back-handler.service';
 
 @Component({
   selector: 'app-billing', // This selector is kept for simplicity, but the component is now GST Sales
@@ -14,10 +15,11 @@ import { GstSale } from '../../models/gst-sale.model';
   templateUrl: './billing.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class BillingComponent {
+export class BillingComponent implements OnDestroy {
   authService = inject(AuthService);
   estimateService = inject(EstimateService);
   gstSalesService = inject(GstSalesService);
+  private backHandlerService = inject(BackHandlerService);
   private fb = inject(FormBuilder);
 
   activeTab = signal<'create' | 'reports'>('create');
@@ -41,12 +43,48 @@ export class BillingComponent {
   estimateToCancel = signal<Estimate | null>(null);
   cancellationReason = signal('');
 
+  // Fix: Use WritableSignal<boolean> as the type for the map key instead of `signal<boolean>`.
+  private modalHandlers = new Map<WritableSignal<boolean>, BackHandler>();
 
   // Form for balance payment
   balancePaymentForm = this.fb.group({
     receivedPayment: [null as number | null, [Validators.required, Validators.min(0)]],
     balancePaymentMethod: ['Cash' as PaymentMethod, Validators.required]
   });
+
+  constructor() {
+    this.setupModalBackHandlers();
+  }
+
+  ngOnDestroy(): void {
+    this.modalHandlers.forEach(handler => this.backHandlerService.remove(handler));
+  }
+
+  private setupModalBackHandlers() {
+    this.createModalHandler(this.showCreateInvoiceModal, () => this.closeCreateInvoiceModal());
+    this.createModalHandler(this.showViewInvoiceModal, () => this.closeViewInvoiceModal());
+    this.createModalHandler(this.showReverseConfirmModal, () => this.closeReverseConfirmModal());
+    this.createModalHandler(this.showCancelConfirmModal, () => this.closeCancelConfirmModal());
+  }
+
+  // Fix: Use WritableSignal<boolean> as the type for the modalSignal parameter.
+  private createModalHandler(modalSignal: WritableSignal<boolean>, closeFn: () => void) {
+    const handler: BackHandler = () => {
+      if (modalSignal()) {
+        closeFn();
+        return true;
+      }
+      return false;
+    };
+    this.modalHandlers.set(modalSignal, handler);
+    effect(() => {
+      if (modalSignal()) {
+        this.backHandlerService.push(handler);
+      } else {
+        this.backHandlerService.remove(handler);
+      }
+    });
+  }
 
   // Data signals
   estimatesToInvoice = computed(() => 

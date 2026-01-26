@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal, OnDestroy, effect, WritableSignal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { AdminService } from '../../services/admin.service';
@@ -8,6 +8,7 @@ import { User } from '../../models/user.model';
 import { Role, Screen, ScreenAction, InwardSubmenu, InventorySubmenu } from '../../models/role.model';
 import { UiService } from '../../services/ui.service';
 import { NotificationService } from '../../services/notification.service';
+import { BackHandlerService, BackHandler } from '../../services/back-handler.service';
 
 @Component({
   selector: 'app-admin',
@@ -16,13 +17,13 @@ import { NotificationService } from '../../services/notification.service';
   templateUrl: './admin.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AdminComponent {
+export class AdminComponent implements OnDestroy {
   adminService = inject(AdminService);
   authService = inject(AuthService);
   private exportService = inject(ExportService);
   private uiService = inject(UiService);
   private notificationService = inject(NotificationService);
-  // Fix: Explicitly type the injected FormBuilder to resolve a type inference issue.
+  private backHandlerService = inject(BackHandlerService);
   private fb: FormBuilder = inject(FormBuilder);
   
   users = this.adminService.users;
@@ -43,6 +44,9 @@ export class AdminComponent {
   isEditingRole = signal(false);
   selectedRole = signal<Role | null>(null);
 
+  // Fix: Use WritableSignal<boolean> as the type for the map key instead of `signal<boolean>`.
+  private modalHandlers = new Map<WritableSignal<boolean>, BackHandler>();
+
   userForm = this.fb.group({
     fullName: ['', Validators.required],
     username: ['', Validators.required],
@@ -55,6 +59,38 @@ export class AdminComponent {
   roleForm = this.fb.group({
       name: ['', Validators.required]
   });
+
+  constructor() {
+    this.setupModalBackHandlers();
+  }
+
+  ngOnDestroy(): void {
+    this.modalHandlers.forEach(handler => this.backHandlerService.remove(handler));
+  }
+
+  private setupModalBackHandlers() {
+    this.createModalHandler(this.showUserModal, () => this.closeUserModal());
+    this.createModalHandler(this.showRoleModal, () => this.closeRoleModal());
+  }
+
+  // Fix: Use WritableSignal<boolean> as the type for the modalSignal parameter.
+  private createModalHandler(modalSignal: WritableSignal<boolean>, closeFn: () => void) {
+    const handler: BackHandler = () => {
+      if (modalSignal()) {
+        closeFn();
+        return true;
+      }
+      return false;
+    };
+    this.modalHandlers.set(modalSignal, handler);
+    effect(() => {
+      if (modalSignal()) {
+        this.backHandlerService.push(handler);
+      } else {
+        this.backHandlerService.remove(handler);
+      }
+    });
+  }
 
   // User Actions
   openAddUserModal() {

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal, computed } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal, computed, OnDestroy, effect, WritableSignal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators, FormArray, FormGroup } from '@angular/forms';
 import { InwardService } from '../../services/inward.service';
@@ -9,6 +9,7 @@ import { Supplier } from '../../models/supplier.model';
 import { InwardSubmenu } from '../../models/role.model';
 import { NotificationService } from '../../services/notification.service';
 import { UiService } from '../../services/ui.service';
+import { BackHandlerService, BackHandler } from '../../services/back-handler.service';
 
 declare var XLSX: any;
 
@@ -19,12 +20,13 @@ declare var XLSX: any;
   templateUrl: './inward.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class InwardComponent {
+export class InwardComponent implements OnDestroy {
   inwardService = inject(InwardService);
   authService = inject(AuthService);
   private exportService = inject(ExportService);
   private notificationService = inject(NotificationService);
   private uiService = inject(UiService);
+  private backHandlerService = inject(BackHandlerService);
   private fb: FormBuilder = inject(FormBuilder);
 
   activeTab = signal<InwardSubmenu>('stock');
@@ -37,6 +39,10 @@ export class InwardComponent {
   showSupplierModal = signal(false);
   showAddExistingStockModal = signal(false);
   showReverseStockByInvoiceModal = signal(false);
+  showBulkUploadModal = signal(false);
+
+  // Fix: Use WritableSignal<boolean> as the type for the map key instead of `signal<boolean>`.
+  private modalHandlers = new Map<WritableSignal<boolean>, BackHandler>();
 
   // Editing states
   isEditingCategory = signal(false);
@@ -131,7 +137,6 @@ export class InwardComponent {
   });
 
   // --- Bulk Upload Signals ---
-  showBulkUploadModal = signal(false);
   bulkUploadPreview = signal<{data: any, status: 'valid' | 'invalid', error?: string}[]>([]);
 
   validPreviewItemsCount = computed(() => this.bulkUploadPreview().filter(p => p.status === 'valid').length);
@@ -140,6 +145,48 @@ export class InwardComponent {
 
   constructor() {
     this.initializeActiveTab();
+    this.setupModalBackHandlers();
+  }
+
+  ngOnDestroy(): void {
+    this.modalHandlers.forEach(handler => this.backHandlerService.remove(handler));
+  }
+
+  private setupModalBackHandlers() {
+    // Fix: Use WritableSignal<boolean> as the type for the tuple array.
+    const modals: [WritableSignal<boolean>, () => void][] = [
+      [this.showCategoryModal, () => this.showCategoryModal.set(false)],
+      [this.showStockInvoiceModal, () => this.closeModals()],
+      [this.showEditStockModal, () => this.closeModals()],
+      [this.showStickerModal, () => this.closeModals()],
+      [this.showSupplierModal, () => this.closeModals()],
+      [this.showAddExistingStockModal, () => this.closeModals()],
+      [this.showReverseStockByInvoiceModal, () => this.closeReverseStockByInvoiceModal()],
+      [this.showBulkUploadModal, () => this.closeBulkUploadModal()],
+    ];
+
+    modals.forEach(([modalSignal, closeFn]) => {
+      this.createModalHandler(modalSignal, closeFn);
+    });
+  }
+
+  // Fix: Use WritableSignal<boolean> as the type for the modalSignal parameter.
+  private createModalHandler(modalSignal: WritableSignal<boolean>, closeFn: () => void) {
+    const handler: BackHandler = () => {
+      if (modalSignal()) {
+        closeFn();
+        return true;
+      }
+      return false;
+    };
+    this.modalHandlers.set(modalSignal, handler);
+    effect(() => {
+      if (modalSignal()) {
+        this.backHandlerService.push(handler);
+      } else {
+        this.backHandlerService.remove(handler);
+      }
+    });
   }
 
   private initializeActiveTab() {
@@ -161,6 +208,7 @@ export class InwardComponent {
     this.showCategoryModal.set(false); this.showStockInvoiceModal.set(false); this.showEditStockModal.set(false);
     this.showStickerModal.set(false); this.showSupplierModal.set(false); this.showAddExistingStockModal.set(false);
     this.showReverseStockByInvoiceModal.set(false);
+    this.showBulkUploadModal.set(false);
   }
 
   // --- NEW STOCK INVOICE METHODS (Multi-item add) ---

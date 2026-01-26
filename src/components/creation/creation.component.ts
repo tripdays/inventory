@@ -1,10 +1,12 @@
-import { ChangeDetectionStrategy, Component, inject, signal, computed } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal, computed, OnDestroy, effect, WritableSignal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { InwardService } from '../../services/inward.service';
 import { AuthService } from '../../services/auth.service';
 import { ExportService } from '../../services/export.service';
 import { NotificationService } from '../../services/notification.service';
+import { BackHandlerService, BackHandler } from '../../services/back-handler.service';
+import { UiService } from '../../services/ui.service';
 
 declare var XLSX: any;
 
@@ -22,12 +24,18 @@ type BulkUploadItem<T> = {
   templateUrl: './creation.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class CreationComponent {
+export class CreationComponent implements OnDestroy {
   inwardService = inject(InwardService);
   authService = inject(AuthService);
   private fb: FormBuilder = inject(FormBuilder);
   private exportService = inject(ExportService);
   private notificationService = inject(NotificationService);
+  private backHandlerService = inject(BackHandlerService);
+  private uiService = inject(UiService);
+
+  // Fix: Use WritableSignal<boolean> as the type for the map key instead of `signal<boolean>`.
+  private modalHandlers = new Map<WritableSignal<boolean>, BackHandler>();
+  private componentBackHandler!: BackHandler;
 
   // Forms
   categoryForm = this.fb.group({
@@ -56,6 +64,62 @@ export class CreationComponent {
   showCategoryBulkUploadModal = signal(false);
   categoryPreview = signal<BulkUploadItem<any>[]>([]);
   
+  constructor() {
+    this.setupModalBackHandlers();
+    this.setupComponentBackHandler();
+  }
+
+  ngOnDestroy(): void {
+    this.modalHandlers.forEach(handler => this.backHandlerService.remove(handler));
+    this.backHandlerService.remove(this.componentBackHandler);
+  }
+
+  private setupModalBackHandlers() {
+    this.createModalHandler(this.showSupplierBulkUploadModal, () => this.closeSupplierBulkUploadModal());
+    this.createModalHandler(this.showCategoryBulkUploadModal, () => this.closeCategoryBulkUploadModal());
+  }
+
+  // Fix: Use WritableSignal<boolean> as the type for the modalSignal parameter.
+  private createModalHandler(modalSignal: WritableSignal<boolean>, closeFn: () => void) {
+    const handler: BackHandler = () => {
+      if (modalSignal()) {
+        closeFn();
+        return true;
+      }
+      return false;
+    };
+    this.modalHandlers.set(modalSignal, handler);
+    effect(() => {
+      if (modalSignal()) {
+        this.backHandlerService.push(handler);
+      } else {
+        this.backHandlerService.remove(handler);
+      }
+    });
+  }
+
+  private setupComponentBackHandler() {
+    this.componentBackHandler = async () => {
+      if (this.supplierForm.dirty || this.categoryForm.dirty) {
+        const confirmed = await this.uiService.confirm(
+          'Discard Changes?',
+          'You have unsaved changes in one of the forms. Are you sure you want to go back and discard them?',
+          { confirmButtonText: 'Discard', confirmButtonClass: 'bg-red-600 hover:bg-red-700' }
+        );
+
+        if (confirmed) {
+          this.supplierForm.reset();
+          this.categoryForm.reset();
+          return false; // Allow back navigation
+        } else {
+          return true; // Prevent back navigation
+        }
+      }
+      return false; // No unsaved work
+    };
+    this.backHandlerService.push(this.componentBackHandler);
+  }
+
   // Computed signals for supplier upload
   validSupplierPreviewCount = computed(() => this.supplierPreview().filter(p => p.status === 'valid').length);
   invalidSupplierPreviewCount = computed(() => this.supplierPreview().filter(p => p.status === 'invalid').length);

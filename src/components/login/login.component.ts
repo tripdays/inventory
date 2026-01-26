@@ -18,8 +18,8 @@ export class LoginComponent {
   showSignup = output();
 
   loginForm = this.fb.group({
-    username: ['admin', Validators.required],
-    password: ['password', Validators.required],
+    username: ['', Validators.required],
+    password: ['', Validators.required],
   });
 
   errorMessage = signal<string | null>(null);
